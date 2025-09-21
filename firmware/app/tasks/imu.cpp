@@ -1,15 +1,19 @@
-#include "imy.hpp"
+#include "imu.hpp"
 #include <mpu_wrappers.h>
 #include <iostream>
 
 long nextLoopTimestamp = 0;
 
 void loop() {
-  while (nextLoopTimestamp < xTaskGetTickCount()) {
-    nextLoopTimestamp += 5 / PDMS_TICKS_TO_MS;
+  TickType_t xLastWakeTime;
+  const TickType_t xFrequency = 200;
+
+  xLastWakeTime = xTaskGetTickCount();
+
+  while(true) {
+    std::cout << "Roll rate: 1.0\n";
+    vTaskDelayUntil(&xLastWakeTime, xFrequency);
   }
-  std::cout << "Roll rate: 1.0\n";
-  vTaskDelayUntil(nextLoopTimestamp);
 }
 
 void createImuTask() {

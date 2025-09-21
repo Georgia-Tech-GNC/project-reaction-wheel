@@ -2,14 +2,16 @@
 #include <mpu_wrappers.h>
 #include <iostream>
 
-long nextLoopTimestamp = 0;
-
 void loop() {
-  while (nextLoopTimestamp < xTaskGetTickCount()) {
-    nextLoopTimestamp += 10 / PDMS_TICKS_TO_MS;
+  TickType_t xLastWakeTime;
+  const TickType_t xFrequency = 100;
+
+  xLastWakeTime = xTaskGetTickCount();
+
+  while(true) {
+    std::cout << "Control loop tick\n";
+    vTaskDelayUntil(&xLastWakeTime, xFrequency);
   }
-  std::cout << "Control loop tick\n";
-  vTaskDelayUntil(nextLoopTimestamp);
 }
 
 void createControlTask() {
