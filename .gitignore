@@ -1,0 +1,39 @@
+# macOS Finder files
+.DS_Store
+
+# STM32CubeIDE / Eclipse metadata
+*.launch
+*.settings/
+*.cproject
+*.project
+*.mxproject
+*.mxsession
+
+# CubeMX backup files
+*.bak
+
+# Build artifacts (CubeIDE or VS Code CMake builds)
+Debug/
+Release/
+build/
+
+# Object files
+*.o
+*.d
+*.su
+*.map
+
+# Executables
+*.elf
+*.bin
+*.hex
+
+# Logs
+*.log
+
+# VS Code configs (leave if team uses them)
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
