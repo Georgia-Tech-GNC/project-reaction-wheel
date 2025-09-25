@@ -10,16 +10,22 @@ void loop() {
 
   while(true) {
     std::cout << "Control loop tick\n";
+
+    std::ostringstream oss;
+    oss << getMs();
+    char* str = oss.c_str();
+    xMessageBufferSend(*params, str, std::strLen(str), 0);
+    
     vTaskDelayUntil(&xLastWakeTime, xFrequency);
   }
 }
 
-void createControlTask() {
+void createControlTask(MessageBufferHandle_t supervisorMessageBuffer) {
   xTaskCreate(
     loop,
     "control",
     50,
-    nullptr,
+    *supervisorMessageBuffer,
     1,
     nullptr
   );
