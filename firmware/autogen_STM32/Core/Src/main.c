@@ -42,8 +42,6 @@
 
 /* Private variables ---------------------------------------------------------*/
 
-COM_InitTypeDef BspCOMInit;
-
 /* Definitions for defaultTask */
 osThreadId_t defaultTaskHandle;
 const osThreadAttr_t defaultTask_attributes = {
@@ -170,25 +168,6 @@ int main(void)
   /* add events, ... */
   /* USER CODE END RTOS_EVENTS */
 
-  /* Initialize leds */
-  BSP_LED_Init(LED_GREEN);
-  BSP_LED_Init(LED_YELLOW);
-  BSP_LED_Init(LED_RED);
-
-  /* Initialize USER push-button, will be used to trigger an interrupt each time it's pressed.*/
-  BSP_PB_Init(BUTTON_USER, BUTTON_MODE_EXTI);
-
-  /* Initialize COM1 port (115200, 8 bits (7-bit data + 1 stop bit), no parity */
-  BspCOMInit.BaudRate   = 115200;
-  BspCOMInit.WordLength = COM_WORDLENGTH_8B;
-  BspCOMInit.StopBits   = COM_STOPBITS_1;
-  BspCOMInit.Parity     = COM_PARITY_NONE;
-  BspCOMInit.HwFlowCtl  = COM_HWCONTROL_NONE;
-  if (BSP_COM_Init(COM1, &BspCOMInit) != BSP_ERROR_NONE)
-  {
-    Error_Handler();
-  }
-
   /* Start scheduler */
   osKernelStart();
 
@@ -301,6 +280,10 @@ static void MX_GPIO_Init(void)
 void StartDefaultTask(void *argument)
 {
   /* USER CODE BEGIN 5 */
+
+  // to avoid warning when compiling
+  (void) argument;
+
   /* Infinite loop */
   for(;;)
   {
@@ -320,6 +303,10 @@ void StartSupervisorTask(void *argument)
 {
   /* USER CODE BEGIN StartSupervisorTask */
   /* Infinite loop */
+
+  // to avoid warning when compiling
+  (void) argument;
+
   for(;;)
   {
     osDelay(1);
@@ -338,6 +325,10 @@ void StartBlinkTask(void *argument)
 {
   /* USER CODE BEGIN StartBlinkTask */
   /* Infinite loop */
+
+  // to avoid warning when compiling
+  (void) argument;
+
   for(;;)
   {
     osDelay(1);
@@ -356,6 +347,10 @@ void StartUARTTask(void *argument)
 {
   /* USER CODE BEGIN StartUARTTask */
   /* Infinite loop */
+
+  // to avoid warning when compiling
+  (void) argument;
+  
   for(;;)
   {
     osDelay(1);
