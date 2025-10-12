@@ -1,5 +1,4 @@
 #include "tasks.hpp"
-#include <iostream>
 #include <stdio.h>
 #include <cstdio>
 
@@ -12,12 +11,13 @@ static void controlTask (void* pvParameters) {
   lastWakeTime = xTaskGetTickCount();
 
   while(true) {
-    std::printf("Control loop tick\n");
+    std::printf("Control loop tick");
 
-    char* str;
-    std::snprintf(char, sizeof(long long), "%lld", getMs());
+    char* str = new char[32];
+    std::snprintf(str, 32, "%lld", getMs());
     xMessageBufferSend(*task, str, std::strLen(str), 0);
-    
+    delete[] str;
+
     vTaskDelayUntil(&lastWakeTime, period);
   }
 }

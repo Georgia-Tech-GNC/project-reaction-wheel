@@ -1,6 +1,5 @@
 #include "tasks.hpp"
 #include "utils/time.hpp"
-#include <iostream>
 #include <cstdlib>
 #include <portmacro.h>
 #include <stdio.h>
