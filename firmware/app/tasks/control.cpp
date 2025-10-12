@@ -1,31 +1,37 @@
 #include "tasks.hpp"
 #include <iostream>
+#include <stdio.h>
+#include <cstdio>
 
-void loop() {
-  TickType_t xLastWakeTime;
-  const TickType_t xFrequency = 100;
+const TickType_t period = frequencyToPeriod(100);
 
-  xLastWakeTime = xTaskGetTickCount();
+static void controlTask (void* pvParameters) {
+  MessageBufferHandle_t task = static_cast<MessageBufferHandle_t>(pvParameters);
+  TickType_t lastWakeTime;
+
+  lastWakeTime = xTaskGetTickCount();
 
   while(true) {
-    std::cout << "Control loop tick\n";
+    std::printf("Control loop tick\n");
 
-    std::ostringstream oss;
-    oss << getMs();
-    char* str = oss.c_str();
-    xMessageBufferSend(*params, str, std::strLen(str), 0);
+    char* str;
+    std::snprintf(char, sizeof(long long), "%lld", getMs());
+    xMessageBufferSend(*task, str, std::strLen(str), 0);
     
-    vTaskDelayUntil(&xLastWakeTime, xFrequency);
+    vTaskDelayUntil(&lastWakeTime, period);
   }
 }
 
+uint stackSize = 256;
+uint priority = 1;
+
 void createControlTask(MessageBufferHandle_t supervisorMessageBuffer) {
   xTaskCreate(
-    loop,
+    controlTask,
     "control",
-    50,
-    *supervisorMessageBuffer,
-    1,
+    stackSize,
+    supervisorMessageBuffer,
+    priority,
     nullptr
   );
 }
