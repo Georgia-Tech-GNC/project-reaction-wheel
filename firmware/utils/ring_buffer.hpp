@@ -8,7 +8,7 @@ class RingBuffer {
     size_t capacity;
 
   public:
-    RingBuffer(size_t size);
+    RingBuffer(size_t capacity);
     ~RingBuffer();
 
     void push(char item);
