@@ -1,3 +1,4 @@
+#pragma once
 #include <message_buffer.h>
 #include <vector>
 
