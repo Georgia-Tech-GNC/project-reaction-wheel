@@ -45,13 +45,16 @@ static void supervisorTask (void* pvParameters) {
   }
 }
 
+uint stackSize = 256;
+uint priority = 1;
+
 void createSupervisorTask(std::vector<MessageBufferHandle_t>* buffersToWatch) {
   xTaskCreate(
-    loop,
+    supervisorTask,
     "supervisor",
-    256,
+    stackSize,
     buffersToWatch,
-    1,
+    priority,
     nullptr
   );
 }
