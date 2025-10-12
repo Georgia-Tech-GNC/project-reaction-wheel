@@ -6,6 +6,7 @@
 const TickType_t period = frequencyToPeriod(200);
 
 static void imuTask (void* pvParameters) {
+  MessageBufferHandle_t task = static_cast<MessageBufferHandle_t>(pvParameters);
   TickType_t lastWakeTime;
 
   lastWakeTime = xTaskGetTickCount();
