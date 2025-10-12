@@ -1,34 +1,37 @@
 #include "tasks.hpp"
 #include "utils/time.hpp"
-#include <iostream>
-#include <sstream>
-#include <string>
+#include <stdio.h>
+#include <cstdio>
 
-void loop(void* params) {
-  TickType_t xLastWakeTime;
-  const TickType_t xFrequency = 200;
+const TickType_t period = frequencyToPeriod(200);
 
-  xLastWakeTime = xTaskGetTickCount();
+static void imuTask (void* pvParameters) {
+  TickType_t lastWakeTime;
+
+  lastWakeTime = xTaskGetTickCount();
 
   while(true) {
-    std::cout << "Roll rate: 1.0\n";
-    
-    std::ostringstream oss;
-    oss << getMs();
-    char* str = oss.c_str();
-    xMessageBufferSend(*params, str, std::strLen(str), 0);
+    std::printf("Roll rate: 1.0");
 
-    vTaskDelayUntil(&xLastWakeTime, xFrequency);
+    char* str = new char[32];
+    std::snprintf(str, 32, "%lld", getMs());
+    xMessageBufferSend(*task, str, std::strLen(str), 0);
+    delete[] str;
+
+    vTaskDelayUntil(&lastWakeTime, period);
   }
 }
 
+uint stackSize = 256;
+uint priority = 1;
+
 void createImuTask(MessageBufferHandle_t supervisorMessageBuffer) {
   xTaskCreate(
-    loop,
+    imuTask,
     "imu",
-    50,
-    *supervisorMessageBuffer,
-    1,
+    stackSize,
+    supervisorMessageBuffer,
+    priority,
     nullptr
   );
 }
