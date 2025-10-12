@@ -52,5 +52,5 @@
     "variant": "cpp",
     "algorithm": "cpp"
   },
-  "cmake.sourceDirectory": "/Users/rdell/CodingProjects/gnc/project-reaction-wheel/firmware"
+  "cmake.sourceDirectory": "${workspaceFolder}/firmware"
 }
