@@ -4,47 +4,54 @@
 #include <iostream>
 #include <cstdlib>
 #include <portmacro.h>
+#include <stdio.h>
 
 long nextLoopTimestamp = 0;
+const uint32_t frequency = 10;
+const TickType_t period = TICK_RATE_HZ / frequency;
 
-void loop(*std::vector<MessageBufferHandle_t> buffersToWatch) {
+static void supervisorTask (void* pvParameters) {
+  MessageBufferHandle_t = buffersToWatch = static_cast<MessageBufferHandle_t>(pvParameters);
   TaskHandle_t controlTask = xTaskGetHandle("control"), imuTask = xTaskGetHandle("imu");
 
-  TickType_t xLastWakeTime;
-  const TickType_t xFrequency = 10;
+  TickType_t lastWakeTime;
 
-  xLastWakeTime = xTaskGetTickCount();
+  lastWakeTime = xTaskGetTickCount();
 
-  char receivedStr[sizeof(long long)];
+  char receivedStr[32];
   char* endChar;
 
   while(true) {
     bool allTasksActive = true;
-    long long now = getMs();
+    uint64_t now = static_cast<uint64_t>getMs();
     for (auto task : *buffersToWatch) {
-      xMessageBufferReceive(task, receivedStr, sizeof(receivedStr), 10);
+      size_t bytesRead = xMessageBufferReceive(task, receivedStr, sizeof(receivedStr), 10);
+      if (bytesRead == 0) {
+        allTasksActive = false;
+        break;
+      }
 
       long long time = strtoll(receivedStr, &endChar, 10);
 
-      if (now - time < 50) {
+      if (now - time > 50) {
         allTasksActive = false;
         break;
       }
     }
 
     if (allTasksActive) {
-      std::cout << "Supervisor alive\n";
+      std::printf("Supervisor alive.");
     }
 
-    vTaskDelayUntil(&xLastWakeTime, xFrequency);
+    vTaskDelayUntil(&lastWakeTime, xFrequency);
   }
 }
 
-void createSupervisorTask(*std::vector<MessageBufferHandle_t> buffersToWatch) {
+void createSupervisorTask(std::vector<MessageBufferHandle_t>* buffersToWatch) {
   xTaskCreate(
     loop,
     "supervisor",
-    50,
+    256,
     buffersToWatch,
     1,
     nullptr
