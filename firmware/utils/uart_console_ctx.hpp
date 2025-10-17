@@ -1,4 +1,6 @@
+#pragma once
+#include "pid.hpp"
+
 typedef struct {
-  // PID
-  // RocketState
+  Pid* pid;
 } UartConsoleCtx;
