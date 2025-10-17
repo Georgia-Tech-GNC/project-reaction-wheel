@@ -1,7 +1,7 @@
 #include "testing_interface_commands.hpp"
 #include "unordered_map"
 
-void listCommand(std::vector<std::string>& args) {
+void listCommand(std::vector<std::string>& args, UartConsoleCtx& ctx) {
     const char* helpText =
         "Available commands:\n"
         " - list - lists available commands\n"
@@ -13,11 +13,11 @@ void listCommand(std::vector<std::string>& args) {
     std::printf(helpText);
 }
 
-void stateCommand(std::vector<std::string>& args) {
+void stateCommand(std::vector<std::string>& args, UartConsoleCtx& ctx) {
     std::printf("STATE command executed with %zu arguments.\n", args.size() - 1);
 }
 
-static void pidGetCommand(std::vector<std::string>& args) {
+static void pidGetCommand(std::vector<std::string>& args, UartConsoleCtx& ctx) {
     std::printf("PID GET command executed.\n");
 
     if (args.empty()) {
@@ -40,11 +40,11 @@ static void pidGetCommand(std::vector<std::string>& args) {
     }
 }
 
-static void pidSetCommand(std::vector<std::string>& args) {
+static void pidSetCommand(std::vector<std::string>& args, UartConsoleCtx& ctx) {
     std::printf("PID SET command executed with %zu arguments.\n", args.size() - 1);
 }
 
-static void pidClearCommand(std::vector<std::string>& args) {
+static void pidClearCommand(std::vector<std::string>& args, UartConsoleCtx& ctx) {
     std::printf("PID CLEAR command executed.\n");
 }
 
@@ -54,7 +54,7 @@ static const std::unordered_map<std::string, CommandFunction> pidSubcommandMap =
   {"clear", pidClearCommand}
 };
 
-void pidCommand(std::vector<std::string>& args) {
+void pidCommand(std::vector<std::string>& args, UartConsoleCtx& ctx) {
   std::printf("PID command executed with %zu arguments.\n", args.size() - 1);
 
   if (args.empty()) {
@@ -70,7 +70,7 @@ void pidCommand(std::vector<std::string>& args) {
       // Remove the subcommand from args to leave only arguments
       args.erase(args.begin());
 
-      command(args);
+      command(args, ctx);
   } else {
       std::printf("Unknown PID subcommand: %s\n", subcommand.c_str());
   }

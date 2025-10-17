@@ -1,8 +1,10 @@
 #include "tasks.hpp"
 #include "ring_buffer.hpp"
 #include "testing_interface.hpp"
+#include "uart_console_ctx.hpp"
 
 static volatile RingBuffer rxBuffer(128);
+static UartConsoleCtx consoleCtx;
 
 int parseCommand(const char* command, int length) {
     int len = 0;
