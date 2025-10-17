@@ -19,6 +19,25 @@ void stateCommand(std::vector<std::string>& args) {
 
 static void pidGetCommand(std::vector<std::string>& args) {
     std::printf("PID GET command executed.\n");
+
+    if (args.empty()) {
+        std::printf("No PID settings specified.\n");
+        return;
+    }
+
+    for (const auto& arg : args) {
+        std::printf("Requested PID setting: %s\n", arg.c_str());
+
+        // Split around =
+        auto delimiterPos = arg.find('=');
+        if (delimiterPos != std::string::npos) {
+            auto key = arg.substr(0, delimiterPos);
+            auto value = arg.substr(delimiterPos + 1);
+            std::printf("Key: %s, Value: %s\n", key.c_str(), value.c_str());
+        } else {
+            std::printf("Key: %s, Value: (not specified)\n", arg.c_str());
+        }
+    }
 }
 
 static void pidSetCommand(std::vector<std::string>& args) {
