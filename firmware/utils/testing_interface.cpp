@@ -20,10 +20,15 @@ void tokenize(const char* command, int length, std::vector<std::string>& tokens)
 }
 
 void listCommand(std::vector<std::string>& args) {
-    std::printf("Available commands:\n");
-    std::printf(" - LIST\n");
-    std::printf(" - PID\n");
-    std::printf(" - STATE\n");
+    const char* helpText =
+        "Available commands:\n"
+        " - list - lists available commands\n"
+        " - pid get - gets the current PID controller settings\n"
+        " - pid set [kp=<value>] [ki=<value>] [kd=<value>] [min_out=<value>] [max_out=<value>] - sets the PID controller settings\n"
+        "\t (omit any values you don't want to set)\n"
+        " - pid clear - resets the PID controller settings to default\n"
+        " - state - gets the current state of the rocket\n";
+    std::printf(helpText);
 }
 
 void pidCommand(std::vector<std::string>& args) {
@@ -37,9 +42,9 @@ void stateCommand(std::vector<std::string>& args) {
 typedef void (*CommandFunction)(std::vector<std::string>&);
 
 const std::unordered_map<std::string, CommandFunction> commandMap = {
-  {"LIST", listCommand},
-  {"PID", pidCommand},
-  {"STATE", stateCommand}
+  {"list", listCommand},
+  {"pid", pidCommand},
+  {"state", stateCommand}
 };
 
 void executeCommand(const char* command, int length) {
