@@ -1,0 +1,58 @@
+#include "testing_interface_commands.hpp"
+#include "unordered_map"
+
+void listCommand(std::vector<std::string>& args) {
+    const char* helpText =
+        "Available commands:\n"
+        " - list - lists available commands\n"
+        " - pid get - gets the current PID controller settings\n"
+        " - pid set [kp=<value>] [ki=<value>] [kd=<value>] [min_out=<value>] [max_out=<value>] - sets the PID controller settings\n"
+        "\t (omit any values you don't want to set)\n"
+        " - pid clear - resets the PID controller settings to default\n"
+        " - state - gets the current state of the rocket\n";
+    std::printf(helpText);
+}
+
+void stateCommand(std::vector<std::string>& args) {
+    std::printf("STATE command executed with %zu arguments.\n", args.size() - 1);
+}
+
+static void pidGetCommand(std::vector<std::string>& args) {
+    std::printf("PID GET command executed.\n");
+}
+
+static void pidSetCommand(std::vector<std::string>& args) {
+    std::printf("PID SET command executed with %zu arguments.\n", args.size() - 1);
+}
+
+static void pidClearCommand(std::vector<std::string>& args) {
+    std::printf("PID CLEAR command executed.\n");
+}
+
+static const std::unordered_map<std::string, CommandFunction> pidSubcommandMap = {
+  {"get", pidGetCommand},
+  {"set", pidSetCommand},
+  {"clear", pidClearCommand}
+};
+
+void pidCommand(std::vector<std::string>& args) {
+  std::printf("PID command executed with %zu arguments.\n", args.size() - 1);
+
+  if (args.empty()) {
+      std::printf("No subcommand provided for PID.\n");
+      return;
+  }
+
+  auto subcommand = args[0];
+  auto it = pidSubcommandMap.find(subcommand);
+  if (it != pidSubcommandMap.end()) {
+      CommandFunction command = it->second;
+
+      // Remove the subcommand from args to leave only arguments
+      args.erase(args.begin());
+
+      command(args);
+  } else {
+      std::printf("Unknown PID subcommand: %s\n", subcommand.c_str());
+  }
+}
