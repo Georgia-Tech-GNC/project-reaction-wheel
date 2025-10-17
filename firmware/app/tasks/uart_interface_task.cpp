@@ -8,6 +8,9 @@ int parseCommand(const char* command, int length) {
     int len = 0;
     for (int i = 0; i < length; ++i) {
         if (rxBuffer.pop(&command[i])) {
+            if (command[i] == '\n' || command[i] == '\r') {
+                break;
+            }
             len++;
         } else {
             break;
