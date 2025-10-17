@@ -13,4 +13,5 @@ class RingBuffer {
 
     void push(char item);
     bool pop(char* item);
+    size_t size() const;
 };

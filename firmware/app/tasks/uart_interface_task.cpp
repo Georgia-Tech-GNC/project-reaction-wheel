@@ -1,23 +1,32 @@
 #include "tasks.hpp"
 #include "ring_buffer.hpp"
+#include "testing_interface.hpp"
 
 static RingBuffer rxBuffer(128);
+
+int parseCommand(const char* command, int length) {
+    int len = 0;
+    for (int i = 0; i < length; ++i) {
+        if (rxBuffer.pop(&command[i])) {
+            len++;
+        } else {
+            break;
+        }
+    }
+    
+    return len;
+}
 
 static void uartInterfaceTask(void* pvParameters) {
     while (true) {
         char command[128];
-        int len = 0;
-        for (int i = 0; i < 128; ++i) {
-            if (rxBuffer.pop(&command[i])) {
-                len++;
-            } else {
-                break;
-            }
-        }
+        int len = parseCommand(command, sizeof(command));
 
         if (len == 0) {
           continue;
         }
+
+        executeCommand(command, len);
     }
 }
 

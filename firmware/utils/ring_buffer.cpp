@@ -21,3 +21,11 @@ bool RingBuffer::pop(char* item) {
     tail = (tail + 1) % capacity;
     return true;
 }
+
+size_t RingBuffer::size() const {
+    if (head >= tail) {
+        return head - tail;
+    } else {
+        return capacity - (tail - head);
+    }
+}
