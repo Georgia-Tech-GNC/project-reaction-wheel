@@ -20,7 +20,7 @@ int parseCommand(const char* command, int length) {
     return len;
 }
 
-static void uartInterfaceTask(void* pvParameters) {
+static void uartConsoleTask(void* pvParameters) {
     while (true) {
         char command[128];
         int len = parseCommand(command, sizeof(command));
@@ -36,6 +36,6 @@ static void uartInterfaceTask(void* pvParameters) {
 const int stackSize = 256;
 const int taskPriority = 1;
 
-void createUartInterfaceTask(void) {
-    xTaskCreate(uartInterfaceTask, "UART Interface", stackSize, NULL, taskPriority, NULL);
+void createUartConsoleTask(void) {
+    xTaskCreate(uartConsoleTask, "UART Console", stackSize, NULL, taskPriority, NULL);
 }
