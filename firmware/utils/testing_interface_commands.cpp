@@ -14,7 +14,9 @@ void listCommand(std::vector<std::string>& args, UartConsoleCtx& ctx) {
 }
 
 void stateCommand(std::vector<std::string>& args, UartConsoleCtx& ctx) {
-    std::printf("STATE command executed with %zu arguments.\n", args.size() - 1);
+    const char* msg = "Rocket State:\n"
+                      " (Rocket state details would be printed here)\n";
+    std::printf(msg);
 }
 
 static void pidGetCommand(std::vector<std::string>& args, UartConsoleCtx& ctx) {
