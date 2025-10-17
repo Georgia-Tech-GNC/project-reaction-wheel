@@ -92,6 +92,8 @@ The UART testing interface allows you to debug and configure the rocket pre-flig
 
 ### Commands
 
+All commands are case insensitive.
+
 - `list` - List all available commands and usage syntax.
 - `pid get` - Get current PID controller parameters (gains and output saturations bounds).
 - `pid set kp=x ki=x kd=x min_out=x max_out=x` - Set PID controller parameters. Replace `x` with desired values.
