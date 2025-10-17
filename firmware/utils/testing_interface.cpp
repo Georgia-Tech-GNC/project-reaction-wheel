@@ -1,6 +1,7 @@
 #include "testing_interface.hpp"
 #include "testing_interface_commands.hpp"
 #include <unordered_map>
+#include <cctype>
 
 static void tokenize(const char* command, int length, std::vector<std::string>& tokens) {
     std::string currentToken;
@@ -11,7 +12,7 @@ static void tokenize(const char* command, int length, std::vector<std::string>& 
                 currentToken.clear();
             }
         } else {
-            currentToken += command[i];
+            currentToken += std::tolower(command[i]);
         }
     }
     if (!currentToken.empty()) {
