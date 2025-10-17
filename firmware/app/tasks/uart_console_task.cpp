@@ -2,7 +2,7 @@
 #include "ring_buffer.hpp"
 #include "testing_interface.hpp"
 
-static RingBuffer rxBuffer(128);
+static volatile RingBuffer rxBuffer(128);
 
 int parseCommand(const char* command, int length) {
     int len = 0;
