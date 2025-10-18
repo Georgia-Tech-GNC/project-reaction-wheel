@@ -3,8 +3,19 @@
 #include "testing_interface.hpp"
 #include "uart_console_ctx.hpp"
 
-static volatile RingBuffer rxBuffer(128);
-static UartConsoleCtx consoleCtx;
+volatile RingBuffer rxBuffer(128);
+UartConsoleCtx consoleCtx;
+
+SemaphoreHandle_t uartMutexHandle;
+StaticSemaphore_t uartMutexBuffer;
+
+void sendMessage(const char* message) {
+    xSemaphoreTake(uartMutexHandle, portMAX_DELAY);
+    for (const char* p = message; *p != '\0'; ++p) {
+        // Send each character to UART here
+    }
+    xSemaphoreGive(uartMutexHandle);
+}
 
 int parseCommand(const char* command, int length) {
     int len = 0;
@@ -22,7 +33,7 @@ int parseCommand(const char* command, int length) {
     return len;
 }
 
-static void uartConsoleTask(void* pvParameters) {
+void uartConsoleTask(void* pvParameters) {
     while (true) {
         char command[128];
         int len = parseCommand(command, sizeof(command));
@@ -36,8 +47,10 @@ static void uartConsoleTask(void* pvParameters) {
 }
 
 const int stackSize = 256;
-const int taskPriority = 1;
+const int taskPriority = 2;
 
 void createUartConsoleTask(void) {
+    uartMutexHandle = xSemaphoreCreateMutexStatic(&uartMutexBuffer);
+
     xTaskCreate(uartConsoleTask, "UART Console", stackSize, NULL, taskPriority, NULL);
 }
