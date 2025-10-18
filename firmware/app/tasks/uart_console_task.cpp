@@ -52,11 +52,25 @@ void uartConsoleTask(void* pvParameters) {
     }
 }
 
-const int stackSize = 256;
+uint8_t rxByte;
+
+void uartConsoleRxStart(void) {
+    HAL_UART_Receive_IT(&huart3, &rxByte, 1);
+}
+
+extern "C" void HAL_UART_RxCpltCallback(UART_HandleTypeDef* huart) {
+    if (huart->Instance == USART3) {
+        rxBuffer.push(rxByte);
+        HAL_UART_Receive_IT(&huart3, &rxByte, 1);
+    }
+}
+
+const int stackSize = 512;
 const int taskPriority = 2;
 
 void createUartConsoleTask(void) {
     uartMutexHandle = xSemaphoreCreateMutexStatic(&uartMutexBuffer);
+    uartConsoleRxStart();
 
     xTaskCreate(uartConsoleTask, "UART Console", stackSize, NULL, taskPriority, NULL);
 }
