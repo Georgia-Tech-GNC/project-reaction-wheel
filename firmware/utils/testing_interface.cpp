@@ -32,12 +32,12 @@ static const std::unordered_map<std::string, CommandFunction> commandMap = {
   {"state", stateCommand}
 };
 
-void executeCommand(const char* command, int length, UartConsoleCtx& ctx) {
+void executeCommand(const char* command, int length, UartConsoleCtx& ctx, PrintFunction printFunc) {
   std::vector<std::string> tokens;
   tokenize(command, length, tokens);
 
   if (tokens.empty()) {
-    std::printf("No command received.\n");
+    printFunc("No command received.\n");
     return;
   }
 
@@ -49,8 +49,8 @@ void executeCommand(const char* command, int length, UartConsoleCtx& ctx) {
     // Remove the command from tokens to leave only arguments
     tokens.erase(tokens.begin());
 
-    command(tokens, ctx);
+    command(tokens, ctx, printFunc);
   } else {
-    std::printf("Unknown command: %s\n", commandStr.c_str());
+    printFunc("Unknown command: %s\n", commandStr.c_str());
   }
 }

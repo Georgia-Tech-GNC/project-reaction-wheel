@@ -42,7 +42,7 @@ void uartConsoleTask(void* pvParameters) {
           continue;
         }
 
-        executeCommand(command, len);
+        executeCommand(command, len, consoleCtx, sendMessage);
     }
 }
 

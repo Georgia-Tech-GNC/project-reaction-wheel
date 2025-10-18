@@ -1,7 +1,7 @@
 #include "testing_interface_commands.hpp"
 #include "unordered_map"
 
-void listCommand(std::vector<std::string>& args, UartConsoleCtx& ctx) {
+void listCommand(std::vector<std::string>& args, UartConsoleCtx& ctx, PrintFunction printFunc) {
     const char* helpText =
         "Available commands:\n"
         " - list - lists available commands\n"
@@ -10,16 +10,16 @@ void listCommand(std::vector<std::string>& args, UartConsoleCtx& ctx) {
         "\t (omit any values you don't want to set)\n"
         " - pid clear - resets the PID controller settings to default\n"
         " - state - gets the current state of the rocket\n";
-    std::printf(helpText);
+    printFunc(helpText);
 }
 
-void stateCommand(std::vector<std::string>& args, UartConsoleCtx& ctx) {
+void stateCommand(std::vector<std::string>& args, UartConsoleCtx& ctx, PrintFunction printFunc) {
     const char* msg = "Rocket State:\n"
                       " (Rocket state details would be printed here)\n";
-    std::printf(msg);
+    printFunc(msg);
 }
 
-static void pidGetCommand(std::vector<std::string>& args, UartConsoleCtx& ctx) {
+static void pidGetCommand(std::vector<std::string>& args, UartConsoleCtx& ctx, PrintFunction printFunc) {
     const char* msg = "Current PID settings:\n"
                       " - kp: %f\n"
                       " - ki: %f\n"
@@ -29,7 +29,7 @@ static void pidGetCommand(std::vector<std::string>& args, UartConsoleCtx& ctx) {
                       " - integral: %f\n"
                       " - last_error: %f\n";
 
-    std::printf(msg,
+    printFunc(msg,
         ctx.pid->kp,
         ctx.pid->ki,
         ctx.pid->kd,
@@ -40,23 +40,23 @@ static void pidGetCommand(std::vector<std::string>& args, UartConsoleCtx& ctx) {
     );
 }
 
-static void pidSetCommand(std::vector<std::string>& args, UartConsoleCtx& ctx) {
-    std::printf("PID SET command executed with %zu arguments.\n", args.size() - 1);
+static void pidSetCommand(std::vector<std::string>& args, UartConsoleCtx& ctx, PrintFunction printFunc) {
+    printFunc("PID SET command executed with %zu arguments.\n", args.size() - 1);
 
     if (args.empty()) {
-        std::printf("No PID settings specified.\n");
+        printFunc("No PID settings specified.\n");
         return;
     }
 
     for (const auto& arg : args) {
-        std::printf("Requested PID setting: %s\n", arg.c_str());
+        printFunc("Requested PID setting: %s\n", arg.c_str());
 
         // Split around =
         auto delimiterPos = arg.find('=');
         if (delimiterPos != std::string::npos) {
             auto key = arg.substr(0, delimiterPos);
             auto value = arg.substr(delimiterPos + 1);
-            std::printf("Key: %s, Value: %s\n", key.c_str(), value.c_str());
+            printFunc("Key: %s, Value: %s\n", key.c_str(), value.c_str());
 
             // Update the PID settings
             float oldVal, newVal;
@@ -72,7 +72,7 @@ static void pidSetCommand(std::vector<std::string>& args, UartConsoleCtx& ctx) {
             } else if (key == "max_out") {
                 targetPtr = &ctx.pid->max_output;
             } else {
-                std::printf("Unknown PID parameter: %s\n", key.c_str());
+                printFunc("Unknown PID parameter: %s\n", key.c_str());
                 continue;
             }
 
@@ -80,17 +80,17 @@ static void pidSetCommand(std::vector<std::string>& args, UartConsoleCtx& ctx) {
                 newVal = std::stof(value);
                 oldVal = *targetPtr;
                 *targetPtr = newVal;
-                std::printf("Updated %s: %f -> %f\n", key.c_str(), oldVal, newVal);
+                printFunc("Updated %s: %f -> %f\n", key.c_str(), oldVal, newVal);
             } catch (const std::invalid_argument&) {
-                std::printf("Invalid value for %s: %s\n", key.c_str(), value.c_str());
+                printFunc("Invalid value for %s: %s\n", key.c_str(), value.c_str());
             }
         } else {
-            std::printf("Key: %s, Value: (not specified)\n", arg.c_str());
+            printFunc("Key: %s, Value: (not specified)\n", arg.c_str());
         }
     }
 }
 
-static void pidClearCommand(std::vector<std::string>& args, UartConsoleCtx& ctx) {
+static void pidClearCommand(std::vector<std::string>& args, UartConsoleCtx& ctx, PrintFunction printFunc) {
     const char* msg = "PID cleared:\n"
                       " - kp: %f -> %f\n"
                       " - ki: %f -> %f\n"
@@ -100,7 +100,7 @@ static void pidClearCommand(std::vector<std::string>& args, UartConsoleCtx& ctx)
                       " - integral: %f -> %f\n"
                       " - last_error: %f -> %f\n";
 
-    std::printf(msg,
+    printFunc(msg,
         ctx.pid->kp, PID_DEFAULTS.kp,
         ctx.pid->ki, PID_DEFAULTS.ki,
         ctx.pid->kd, PID_DEFAULTS.kd,
@@ -125,11 +125,11 @@ static const std::unordered_map<std::string, CommandFunction> pidSubcommandMap =
   {"clear", pidClearCommand}
 };
 
-void pidCommand(std::vector<std::string>& args, UartConsoleCtx& ctx) {
-  std::printf("PID command executed with %zu arguments.\n", args.size() - 1);
+void pidCommand(std::vector<std::string>& args, UartConsoleCtx& ctx, PrintFunction printFunc) {
+  printFunc("PID command executed with %zu arguments.\n", args.size() - 1);
 
   if (args.empty()) {
-      std::printf("No subcommand provided for PID.\n");
+      printFunc("No subcommand provided for PID.\n");
       return;
   }
 
@@ -141,8 +141,8 @@ void pidCommand(std::vector<std::string>& args, UartConsoleCtx& ctx) {
       // Remove the subcommand from args to leave only arguments
       args.erase(args.begin());
 
-      command(args, ctx);
+      command(args, ctx, printFunc);
   } else {
-      std::printf("Unknown PID subcommand: %s\n", subcommand.c_str());
+      printFunc("Unknown PID subcommand: %s\n", subcommand.c_str());
   }
 }
