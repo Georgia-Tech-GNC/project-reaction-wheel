@@ -3,8 +3,8 @@
 class RingBuffer {
   private:
     char* buffer;
-    size_t head;
-    size_t tail;
+    volatile size_t head;
+    volatile size_t tail;
     size_t capacity;
 
   public:
