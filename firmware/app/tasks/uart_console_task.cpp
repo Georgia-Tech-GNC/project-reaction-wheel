@@ -9,9 +9,15 @@ UartConsoleCtx consoleCtx;
 SemaphoreHandle_t uartMutexHandle;
 StaticSemaphore_t uartMutexBuffer;
 
-void sendMessage(const char* message) {
+void sendMessage(std::string msg, ...) {
+    char formattedMsg[256];
+    va_list args;
+    va_start(args, msg);
+    vsnprintf(formattedMsg, sizeof(formattedMsg), msg.c_str(), args);
+    va_end(args);
+
     xSemaphoreTake(uartMutexHandle, portMAX_DELAY);
-    for (const char* p = message; *p != '\0'; ++p) {
+    for (const char* p = formattedMsg; *p != '\0'; ++p) {
         // Send each character to UART here
     }
     xSemaphoreGive(uartMutexHandle);
