@@ -18,7 +18,7 @@ void sendMessage(std::string msg, ...) {
 
     xSemaphoreTake(uartMutexHandle, portMAX_DELAY);
     for (const char* p = formattedMsg; *p != '\0'; ++p) {
-        // Send each character to UART here
+        HAL_UART_Transmit(&huart3, (uint8_t*)p, 1, HAL_MAX_DELAY);
     }
     xSemaphoreGive(uartMutexHandle);
 }
