@@ -3,7 +3,7 @@
 #include <cstdio>
 #include <cstring>
 
-constexpr TickType_t period = frequencyToPeriod(100);
+constexpr TickType_t period = frequencyToTickPeriod(100);
 constexpr uint8_t str_buffer_size = 32;
 
 static void controlTask (void* pvParameters) {
