@@ -1,4 +1,4 @@
-#include <portmacro.h>
+#include <cstdint>
 
 uint64_t getMs();
-TickType_t frequencyToPeriod(uint32_t freq);
+TickType_t frequencyToTickPeriod(uint32_t freq);

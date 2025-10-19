@@ -5,7 +5,7 @@
 #include <cstring>
 #include <cstdint>
 
-constexpr TickType_t period = frequencyToPeriod(200);
+constexpr TickType_t period = frequencyToTickPeriod(200);
 constexpr uint8_t str_buffer_size = 32;
 
 static void imuTask (void* pvParameters) {

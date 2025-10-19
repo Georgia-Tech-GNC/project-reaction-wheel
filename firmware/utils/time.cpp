@@ -2,12 +2,9 @@
 #include <chrono>
 
 uint64_t getMs() {
-  auto now = std::chrono::system_clock::now();
-  auto epoch_duration = now.time_since_epoch();
-  auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(epoch_duration);
-  return ms.count();
-}
+  return static_cast<uint64_t>(xTaskGetTickCount()) * portTICK_PERIOD_MS;
+} 
 
-TickType_t frequencyToPeriod(uint32_t freq) {
-  return TICK_RATE_HZ / freq;
+TickType_t frequencyToTickPeriod(uint32_t freq) {
+  return configTICK_RATE_HZ / freq;
 }
