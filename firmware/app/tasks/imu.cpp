@@ -2,8 +2,11 @@
 #include "utils/time.hpp"
 #include <stdio.h>
 #include <cstdio>
+#include <cstring>
+#include <cstdint>
 
-const TickType_t period = frequencyToPeriod(200);
+constexpr TickType_t period = frequencyToPeriod(200);
+constexpr uint8_t str_buffer_size = 32;
 
 static void imuTask (void* pvParameters) {
   MessageBufferHandle_t task = static_cast<MessageBufferHandle_t>(pvParameters);
@@ -12,19 +15,18 @@ static void imuTask (void* pvParameters) {
   lastWakeTime = xTaskGetTickCount();
 
   while(true) {
-    std::printf("Roll rate: 1.0");
+    std::printf("Roll rate: 1.0\n");
 
-    char* str = new char[32];
-    std::snprintf(str, 32, "%lld", getMs());
-    xMessageBufferSend(*task, str, std::strLen(str), 0);
-    delete[] str;
+    char str[str_buffer_size];
+    std::snprintf(str, sizeof(str), "%lld", getMs());
+    xMessageBufferSend(*task, str, std::strlen(str), 0);
 
     vTaskDelayUntil(&lastWakeTime, period);
   }
 }
 
-uint stackSize = 256;
-uint priority = 1;
+constexpr uint32_t stackSize = 256;
+constexpr UBaseType_t priority = 1;
 
 void createImuTask(MessageBufferHandle_t supervisorMessageBuffer) {
   xTaskCreate(
