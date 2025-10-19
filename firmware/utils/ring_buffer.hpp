@@ -12,28 +12,13 @@ private:
     RocketState* backBuffer;                 
 
 public:
-    RocketStateBuffer() {
-        frontBuffer = &buffers[0];
-        backBuffer = &buffers[1];
-    }
+    RocketStateBuffer();
     
-    void write(RocketState& newState) {
-        *backBuffer = newState;
-    }
+    void write(RocketState& newState);
 
-    const RocketState* read() const {
-        return frontBuffer.load(std::memory_order_acquire);
-    }
+    const RocketState* read() const;
 
-    // RocketState* getBackBuffer() {
-    //     return backBuffer;
-    // }
-
-    void swapBuffers() {
-        RocketState* oldFront = frontBuffer.exchange(backBuffer, std::memory_order_acq_rel);
-        backBuffer = oldFront;
-    }
-
+    void swapBuffers();
 };
 
 #endif
