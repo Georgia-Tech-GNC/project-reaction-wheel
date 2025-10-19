@@ -1,3 +1,9 @@
+#ifndef RING_BUFFER_H
+#define RING_BUFFER_H
+
+#include <atomic>
+#include "rocket_state.hpp"
+
 class RocketStateBuffer {
 
 private:
@@ -7,13 +13,12 @@ private:
 
 public:
     RocketStateBuffer() {
-        frontBuffer.store(&buffers[0]);
+        frontBuffer = &buffers[0];
         backBuffer = &buffers[1];
     }
     
     void write(RocketState& newState) {
         *backBuffer = newState;
-        buffer.swapBuffers();
     }
 
     const RocketState* read() const {
@@ -25,10 +30,10 @@ public:
     // }
 
     void swapBuffers() {
-        RocketState* oldFront = frontBuffer.load(std::memory_order_relaxed);
-        RocketState* newFront = backBuffer;
-        frontBuffer.store(newFront, std::memory_order_release);
+        RocketState* oldFront = frontBuffer.exchange(backBuffer, std::memory_order_acq_rel);
         backBuffer = oldFront;
     }
 
 };
+
+#endif

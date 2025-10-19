@@ -1,3 +1,6 @@
+#ifndef ROCKET_STATE_H
+#define ROCKET_STATE_H
+
 struct RocketState {
     double time;         
     double state;        
@@ -6,3 +9,5 @@ struct RocketState {
     double altitude;     
     double actuatorOutput;
 };
+
+#endif

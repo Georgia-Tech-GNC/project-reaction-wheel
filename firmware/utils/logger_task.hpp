@@ -1,24 +1,32 @@
+#ifndef LOGGER_TASK_H
+#define LOGGER_TASK_H
+
 #include "FreeRTOS.h"
 #include <cstdint>
+#include "ring_buffer.hpp"
+#include "rocket_state.hpp"
+#include "task.h"
 
-#define LOG_BUFFER_SIZE 256
-#define LOG_HZ 50
+constexpr int LOG_BUFFER_SIZE = 256;
+constexpr int LOG_HZ = 50;
 
 // Ring buffer for storing RocketState pointers
-const RocketStateBuffer* logBuffer[LOG_BUFFER_SIZE];
-volatile uint16_t head = 0; // head index of the ring buffer
+static const RocketState* logBuffer[LOG_BUFFER_SIZE];
 
-// Logger task
 void RocketLoggerTask(void* pvParameters) {
-    (void) pvParameters;
+    uint16_t head = 0; 
+    auto* buffer = static_cast<RocketStateBuffer*>(pvParameters);
 
     TickType_t lastWakeTime = xTaskGetTickCount();
     const TickType_t delayTicks = pdMS_TO_TICKS(1000 / LOG_HZ);
 
     while (1) {
-        const RocketState* currentState = rocketBuffer.read();
+        const RocketState* snap = buffer->read();
+        const RocketState* currentState = snap;
         logBuffer[head] = currentState;
         head = (head + 1) % LOG_BUFFER_SIZE;
         vTaskDelayUntil(&lastWakeTime, delayTicks);
     }
 }
+
+#endif
