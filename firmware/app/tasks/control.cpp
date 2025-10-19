@@ -8,9 +8,7 @@ constexpr uint8_t str_buffer_size = 32;
 
 static void controlTask (void* pvParameters) {
   MessageBufferHandle_t task = static_cast<MessageBufferHandle_t>(pvParameters);
-  TickType_t lastWakeTime;
-
-  lastWakeTime = xTaskGetTickCount();
+  TickType_t lastWakeTime = xTaskGetTickCount();
 
   while(true) {
     std::printf("Control loop tick\n");

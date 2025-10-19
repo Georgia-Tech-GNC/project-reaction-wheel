@@ -11,9 +11,7 @@ static void supervisorTask (void* pvParameters) {
   auto* buffersToWatch = static_cast<std::vector<MessageBufferHandle_t>*>(pvParameters);
   TaskHandle_t controlTask = xTaskGetHandle("control"), imuTask = xTaskGetHandle("imu");
 
-  TickType_t lastWakeTime;
-
-  lastWakeTime = xTaskGetTickCount();
+  TickType_t lastWakeTime = xTaskGetTickCount();
 
   char receivedStr[32];
   char* endChar;
