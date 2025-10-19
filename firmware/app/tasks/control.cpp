@@ -13,7 +13,7 @@ static void controlTask (void* pvParameters) {
   lastWakeTime = xTaskGetTickCount();
 
   while(true) {
-    std::printf("Control loop tick");
+    std::printf("Control loop tick\n");
 
     char str[str_buffer_size];
     std::snprintf(str, sizeof(str), "%lld", getMs());
