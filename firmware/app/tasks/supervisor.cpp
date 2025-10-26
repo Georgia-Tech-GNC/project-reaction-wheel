@@ -52,7 +52,7 @@ static void supervisorTask (void* pvParameters) {
   }
 }
 
-constexpr uint32_t stackSize = 256;
+constexpr uint32_t stackSize = 1024;
 constexpr UBaseType_t priority = 1;
 
 void createSupervisorTask(std::vector<MessageBufferHandle_t>* buffersToWatch) {
