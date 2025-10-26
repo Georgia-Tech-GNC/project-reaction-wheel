@@ -13,7 +13,8 @@ constexpr TickType_t period = frequencyToTickPeriod(10);
 constexpr TickType_t bufferReceiveTimeoutTicks = pdMS_TO_TICKS(10);
 
 static void supervisorTask (void* pvParameters) {
-  auto* buffersToWatch = static_cast<std::vector<MessageBufferHandle_t>*>(pvParameters);
+  auto* heartbeatMutex = static_cast<SemaphoreHandle_t*>(pvParameters[0]);
+  auto* heartbeats = static_cast<SupervisorHeartbeats*>(pvParameters[1]);
   TaskHandle_t controlTask = xTaskGetHandle("control"), imuTask = xTaskGetHandle("imu");
 
   TickType_t lastWakeTime = xTaskGetTickCount();
@@ -26,24 +27,14 @@ static void supervisorTask (void* pvParameters) {
   while(true) {
     iteration++;
 
-    bool allTasksActive = true;
-    uint64_t now = getMs();
-    for (auto task : *buffersToWatch) {
-      size_t bytesRead = xMessageBufferReceive(task, receivedStr, sizeof(receivedStr), bufferReceiveTimeoutTicks);
-      if (bytesRead == 0) {
-        allTasksActive = false;
-        break;
-      }
-
-      long long time = strtoll(receivedStr, &endChar, 10);
-
-      if (now - time > 50) {
-        allTasksActive = false;
-        break;
-      }
+    xSemaphoreTake(*heartbeatMutex, portMAX_DELAY);
+    if (!heartbeats->control || !heartbeats->imu) {
+      xSemaphoreGive(*heartbeatMutex);
+      continue;
     }
+    xSemaphoreGive(*heartbeatMutex);
 
-    if (allTasksActive && iteration == 10) {
+    if (iteration == 10) {
       iteration = 0;
       std::printf("Supervisor alive.\n");
     }
@@ -55,12 +46,14 @@ static void supervisorTask (void* pvParameters) {
 constexpr uint32_t stackSize = 1024;
 constexpr UBaseType_t priority = 1;
 
-void createSupervisorTask(std::vector<MessageBufferHandle_t>* buffersToWatch) {
+void createSupervisorTask(SupervisorHeartbeats* heartbeats, SemaphoreHandle_t* heartbeatMutex) {
+  void* params[2] = {heartbeatMutex, heartbeats};
+
   xTaskCreate(
     supervisorTask,
     "supervisor",
     stackSize,
-    buffersToWatch,
+    params,
     priority,
     nullptr
   );
