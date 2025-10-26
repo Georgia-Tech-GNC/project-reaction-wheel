@@ -1,5 +1,5 @@
-#ifndef PID_HPP
-#define PID_HPP
+#ifndef PIDController_HPP
+#define PIDController_HPP
 
 class PIDController {
     
@@ -9,13 +9,6 @@ class PIDController {
         float kD;
         float min_u;
         float max_u;
-        float p;
-        float i;
-        float d;
-        float unclamped;
-        float clamped;
-        bool saturated_high;
-        bool saturated_low;
         float prevError;
         float integTerm;
     
@@ -38,4 +31,4 @@ class PIDController {
 
 };
 
-#endif
+#endif // PIDController_HPP
