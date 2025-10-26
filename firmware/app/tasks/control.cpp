@@ -25,7 +25,7 @@ static void controlTask (void* pvParameters) {
   }
 }
 
-constexpr uint32_t stackSize = 256;
+constexpr uint32_t stackSize = 1024;
 constexpr UBaseType_t priority = 1;
 
 void createControlTask(MessageBufferHandle_t supervisorMessageBuffer) {
