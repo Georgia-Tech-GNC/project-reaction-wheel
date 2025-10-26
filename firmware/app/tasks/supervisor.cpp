@@ -12,6 +12,11 @@ constexpr TickType_t period = frequencyToTickPeriod(10);
 
 constexpr TickType_t bufferReceiveTimeoutTicks = pdMS_TO_TICKS(10);
 
+static void resetHeartbeats(SupervisorHeartbeats* heartbeats) {
+  heartbeats->control = false;
+  heartbeats->imu = false;
+}
+
 static void supervisorTask (void* pvParameters) {
   auto* heartbeatMutex = static_cast<SemaphoreHandle_t*>(pvParameters[0]);
   auto* heartbeats = static_cast<SupervisorHeartbeats*>(pvParameters[1]);
@@ -29,9 +34,12 @@ static void supervisorTask (void* pvParameters) {
 
     xSemaphoreTake(*heartbeatMutex, portMAX_DELAY);
     if (!heartbeats->control || !heartbeats->imu) {
+      resetHeartbeats(heartbeats);
       xSemaphoreGive(*heartbeatMutex);
       continue;
     }
+
+    resetHeartbeats(heartbeats);
     xSemaphoreGive(*heartbeatMutex);
 
     if (iteration == 10) {
