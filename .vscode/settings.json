@@ -1,0 +1,6 @@
+{
+    "files.associations": {
+        "cstdint": "cpp"
+    },
+    "clang-format.executable": "clang-format"
+}

@@ -1,14 +1,14 @@
-#include "ring_buffer.hpp"
-#include "rocket_state.hpp"
-#include "tasks.h"
+#include "RocketStateBuffer.hpp"
+#include "RocketState.hpp"
+#include "Tasks.hpp"
 
 constexpr int LOG_BUFFER_SIZE = 256;
 constexpr int LOG_HZ = 50;
 
-static const RocketState* logBuffer[LOG_BUFFER_SIZE];
+static RocketState logBuffer[LOG_BUFFER_SIZE];
 
 void RocketLoggerTask(void* pvParameters) {
-    uint16_t head = 0; 
+    std::atomic<uint16_t> head = 0; 
     auto* buffer = static_cast<RocketStateBuffer*>(pvParameters);
 
     TickType_t lastWakeTime = xTaskGetTickCount();
@@ -16,8 +16,8 @@ void RocketLoggerTask(void* pvParameters) {
 
     while (1) {
         const RocketState* currentState = buffer->read();
-        logBuffer[head] = currentState;
-        head = (head + 1) % LOG_BUFFER_SIZE;
+        logBuffer[head] = *currentState;
+        head.store((head.load() + 1) % LOG_BUFFER_SIZE, std::memory_order_relaxed);
         vTaskDelayUntil(&lastWakeTime, delayTicks);
     }
 }
