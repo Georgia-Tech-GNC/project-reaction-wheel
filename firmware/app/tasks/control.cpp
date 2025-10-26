@@ -8,18 +8,19 @@
 #include "FreeRTOS.h"
 
 constexpr TickType_t period = frequencyToTickPeriod(100);
-constexpr uint8_t str_buffer_size = 32;
 
 static void controlTask (void* pvParameters) {
-  MessageBufferHandle_t supervisorMessageBuffer = static_cast<MessageBufferHandle_t>(pvParameters);
+  auto* heartbeatMutex = static_cast<SemaphoreHandle_t*>(pvParameters[0]);
+  auto* heartbeats = static_cast<SupervisorHeartbeats*>(pvParameters[1]);
+
   TickType_t lastWakeTime = xTaskGetTickCount();
 
   while(true) {
     std::printf("Control loop tick\n");
 
-    char str[str_buffer_size];
-    std::snprintf(str, sizeof(str), "%" PRIu64, getMs());
-    xMessageBufferSend(supervisorMessageBuffer, str, std::strlen(str), 0);
+    xSemaphoreTake(*heartbeatMutex, portMAX_DELAY);
+    heartbeats->control = true;
+    xSemaphoreGive(*heartbeatMutex);
 
     vTaskDelayUntil(&lastWakeTime, period);
   }
@@ -28,12 +29,14 @@ static void controlTask (void* pvParameters) {
 constexpr uint32_t stackSize = 1024;
 constexpr UBaseType_t priority = 1;
 
-void createControlTask(MessageBufferHandle_t supervisorMessageBuffer) {
+void createControlTask(SupervisorHeartbeats* heartbeats, SemaphoreHandle_t* heartbeatMutex) {
+  void* params[2] = {heartbeatMutex, heartbeats};
+
   xTaskCreate(
     controlTask,
     "control",
     stackSize,
-    supervisorMessageBuffer,
+    params,
     priority,
     nullptr
   );
