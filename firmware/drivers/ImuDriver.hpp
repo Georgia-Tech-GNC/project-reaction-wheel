@@ -134,9 +134,9 @@ private:
     //-----------------------------------------------------------------------
     bool readSHTPHeader(uint16_t& length, uint8_t& channel);
     bool readSHTPPacket(uint8_t* buffer, uint16_t maxLen);
-    void sendSetFeatureCommand(uint8_t reportID, uint32_t interval_us);
+    void sendSetFeatureCommand(uint8_t reportId, uint32_t interval_us);
     void sendCommand(uint8_t command);
-    bool validateSensorEnabled(uint8_t reportID);
+    bool validateSensorEnabled(uint8_t reportId);
 
     //-----------------------------------------------------------------------
     // Parsing functions

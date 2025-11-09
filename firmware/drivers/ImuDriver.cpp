@@ -71,7 +71,42 @@ bool ImuDriver::initialize() {
   return true;
 }
 
-bool ImuDriver::validateSensorEnabled(uint8_t reportID) {
+bool ImuDriver::readSHTPHeader(uint16_t& length, uint8_t& channel) {
+  // Pull CS low
+  chipSelect(true);
+
+  uint8_t header[4];
+  spiRead(header, 4);
+
+  length = (header[1] << 8) | header[0];
+  channel = header[2];
+
+  return length > 0;
+}
+
+bool ImuDriver::readSHTPPacket(uint8_t* buffer, uint16_t maxLen) {
+  spiRead(buffer, maxLen);
+  chipSelect(false);
+  return true;
+}
+
+void ImuDriver::sendSetFeatureCommand(uint8_t reportId, uint32_t interval_us) {
+  uint8_t command[21];
+  command[4] = reportId;
+  command[5] = 0x01; // This is set in the docs, not sure why
+
+  command[7] = (interval_us >> 0) & 0xFF;
+  command[8] = (interval_us >> 8) & 0xFF;
+  command[9] = (interval_us >> 16) & 0xFF;
+  command[10] = (interval_us >> 24) & 0xFF;
+
+  // Send the command
+  chipSelect(true);
+  spiWrite(command, sizeof(command));
+  chipSelect(false);
+}
+
+bool ImuDriver::validateSensorEnabled(uint8_t reportId) {
   uint8_t response[16];
   uint16_t length;
   uint8_t channel;
@@ -86,24 +121,5 @@ bool ImuDriver::validateSensorEnabled(uint8_t reportID) {
     return false;
   } 
 
-  return response[0] == HEADER_REPORT_ID && response[1] == reportID;
-}
-
-bool ImuDriver::readSHTPHeader(uint16_t& length, uint8_t& channel) {
-  // Pull CS low
-  HAL_GPIO_WritePin(csPort, csPin, GPIO_PIN_RESET);
-
-  uint8_t header[4];
-  spiRead(header, 4);
-
-  length = (header[1] << 8) | header[0];
-  channel = header[2];
-
-  return length > 0;
-}
-
-bool ImuDriver::readSHTPPacket(uint8_t* buffer, uint16_t maxLen) {
-  spiRead(buffer, maxLen);
-  HAL_GPIO_WritePin(csPort, csPin, GPIO_PIN_SET);
-  return true;
+  return response[0] == HEADER_REPORT_ID && response[1] == reportId;
 }
