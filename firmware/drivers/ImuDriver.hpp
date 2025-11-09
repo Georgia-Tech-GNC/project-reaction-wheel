@@ -105,6 +105,10 @@ private:
     static constexpr uint8_t READ_PRODUCT_ID = 0xF9;
     static constexpr uint8_t PRODUCT_ID_BNO085 = 0xF8;
 
+    static constexpr uint8_t REPORT_INTERVAL_US = 2000;
+
+    static constexpr uint8_t HEADER_REPORT_ID = 0xFD;
+
     // SHTP Report IDs (see datasheet, "Input Reports")
     static constexpr uint8_t REPORT_ID_ACCELERATION      = 0x01;
     static constexpr uint8_t REPORT_ID_GYROSCOPE         = 0x02;
@@ -132,6 +136,7 @@ private:
     bool readSHTPPacket(uint8_t* buffer, uint16_t maxLen);
     void sendSetFeatureCommand(uint8_t reportID, uint32_t interval_us);
     void sendCommand(uint8_t command);
+    bool validateSensorEnabled(uint8_t reportID);
 
     //-----------------------------------------------------------------------
     // Parsing functions

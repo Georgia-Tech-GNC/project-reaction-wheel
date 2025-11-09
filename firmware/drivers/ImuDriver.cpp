@@ -24,6 +24,7 @@ bool ImuDriver::initialize() {
     readSHTPPacket(dummyBuffer, length);
   }
 
+  // Verify product ID
   sendCommand(READ_PRODUCT_ID);
   uint8_t response[16];
   if (!readSHTPHeader(length, channel)) {
@@ -37,5 +38,53 @@ bool ImuDriver::initialize() {
     return false;
   }
 
+  // Enable reports
+  sendSetFeatureCommand(REPORT_ID_ACCELERATION, REPORT_INTERVAL_US);
+  sendSetFeatureCommand(REPORT_ID_GYROSCOPE, REPORT_INTERVAL_US);
+  sendSetFeatureCommand(REPORT_ID_MAGNETIC_FIELD, REPORT_INTERVAL_US);
+  sendSetFeatureCommand(REPORT_ID_LINEAR_ACCEL, REPORT_INTERVAL_US);
+  sendSetFeatureCommand(REPORT_ID_ROTATION_VECTOR, REPORT_INTERVAL_US);
+  sendSetFeatureCommand(REPORT_ID_GRAVITY, REPORT_INTERVAL_US);
+  sendSetFeatureCommand(REPORT_ID_GAME_ROTATION_VEC, REPORT_INTERVAL_US);
+  sendSetFeatureCommand(REPORT_ID_RAW_ACCEL, REPORT_INTERVAL_US);
+  sendSetFeatureCommand(REPORT_ID_RAW_GYRO, REPORT_INTERVAL_US);
+  sendSetFeatureCommand(REPORT_ID_RAW_MAG, REPORT_INTERVAL_US);
+
+  // Validate that settings took effect
+
+  validateSensorEnabled(REPORT_ID_ACCELERATION);
+  validateSensorEnabled(REPORT_ID_GYROSCOPE);
+  validateSensorEnabled(REPORT_ID_MAGNETIC_FIELD);
+  validateSensorEnabled(REPORT_ID_LINEAR_ACCEL);
+  validateSensorEnabled(REPORT_ID_ROTATION_VECTOR);
+  validateSensorEnabled(REPORT_ID_GRAVITY);
+  validateSensorEnabled(REPORT_ID_GAME_ROTATION_VEC);
+  validateSensorEnabled(REPORT_ID_RAW_ACCEL);
+  validateSensorEnabled(REPORT_ID_RAW_GYRO);
+  validateSensorEnabled(REPORT_ID_RAW_MAG);
+
+  // Wait for H_INTN to go low, indicating data is ready
+  do {
+    intPinState = HAL_GPIO_ReadPin(intPort, intPin);
+  } while (intPinState == GPIO_PIN_SET);
+
   return true;
+}
+
+bool ImuDriver::validateSensorEnabled(uint8_t reportID) {
+  uint8_t response[16];
+  uint16_t length;
+  uint8_t channel;
+
+  // Read packets until we find the desired report
+  if (!readSHTPHeader(length, channel)) {
+    return false;
+    
+  }
+
+  if (!readSHTPPacket(response, length)) {
+    return false;
+  } 
+
+  return response[0] == HEADER_REPORT_ID && response[1] == reportID;
 }
