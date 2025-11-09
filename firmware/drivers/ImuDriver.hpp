@@ -102,6 +102,9 @@ private:
     //-----------------------------------------------------------------------
     static constexpr uint8_t CHANNEL_INPUT_REPORTS = 3;
 
+    static constexpr uint8_t READ_PRODUCT_ID = 0xF9;
+    static constexpr uint8_t PRODUCT_ID_BNO085 = 0xF8;
+
     // SHTP Report IDs (see datasheet, "Input Reports")
     static constexpr uint8_t REPORT_ID_ACCELERATION      = 0x01;
     static constexpr uint8_t REPORT_ID_GYROSCOPE         = 0x02;
@@ -128,6 +131,7 @@ private:
     bool readSHTPHeader(uint16_t& length, uint8_t& channel);
     bool readSHTPPacket(uint8_t* buffer, uint16_t maxLen);
     void sendSetFeatureCommand(uint8_t reportID, uint32_t interval_us);
+    void sendCommand(uint8_t command);
 
     //-----------------------------------------------------------------------
     // Parsing functions
