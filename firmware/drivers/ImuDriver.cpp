@@ -91,7 +91,12 @@ bool ImuDriver::readSHTPPacket(uint8_t* buffer, uint16_t maxLen) {
 }
 
 void ImuDriver::sendSetFeatureCommand(uint8_t reportId, uint32_t interval_us) {
+  // See page 43 of the docs
   uint8_t command[21];
+
+  command[0] = 0x15;
+  command[2] = 0x02;
+
   command[4] = reportId;
   command[5] = 0x01; // This is set in the docs, not sure why
 
@@ -104,6 +109,10 @@ void ImuDriver::sendSetFeatureCommand(uint8_t reportId, uint32_t interval_us) {
   chipSelect(true);
   spiWrite(command, sizeof(command));
   chipSelect(false);
+}
+
+void sendCommand(uint8_t command) {
+
 }
 
 bool ImuDriver::validateSensorEnabled(uint8_t reportId) {
