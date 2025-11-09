@@ -88,3 +88,22 @@ bool ImuDriver::validateSensorEnabled(uint8_t reportID) {
 
   return response[0] == HEADER_REPORT_ID && response[1] == reportID;
 }
+
+bool ImuDriver::readSHTPHeader(uint16_t& length, uint8_t& channel) {
+  // Pull CS low
+  HAL_GPIO_WritePin(csPort, csPin, GPIO_PIN_RESET);
+
+  uint8_t header[4];
+  spiRead(header, 4);
+
+  length = (header[1] << 8) | header[0];
+  channel = header[2];
+
+  return length > 0;
+}
+
+bool ImuDriver::readSHTPPacket(uint8_t* buffer, uint16_t maxLen) {
+  spiRead(buffer, maxLen);
+  HAL_GPIO_WritePin(csPort, csPin, GPIO_PIN_SET);
+  return true;
+}
