@@ -39,29 +39,22 @@ bool ImuDriver::initialize() {
   }
 
   // Enable reports
-  sendSetFeatureCommand(REPORT_ID_ACCELERATION, REPORT_INTERVAL_US);
-  sendSetFeatureCommand(REPORT_ID_GYROSCOPE, REPORT_INTERVAL_US);
-  sendSetFeatureCommand(REPORT_ID_MAGNETIC_FIELD, REPORT_INTERVAL_US);
-  sendSetFeatureCommand(REPORT_ID_LINEAR_ACCEL, REPORT_INTERVAL_US);
-  sendSetFeatureCommand(REPORT_ID_ROTATION_VECTOR, REPORT_INTERVAL_US);
-  sendSetFeatureCommand(REPORT_ID_GRAVITY, REPORT_INTERVAL_US);
-  sendSetFeatureCommand(REPORT_ID_GAME_ROTATION_VEC, REPORT_INTERVAL_US);
-  sendSetFeatureCommand(REPORT_ID_RAW_ACCEL, REPORT_INTERVAL_US);
-  sendSetFeatureCommand(REPORT_ID_RAW_GYRO, REPORT_INTERVAL_US);
-  sendSetFeatureCommand(REPORT_ID_RAW_MAG, REPORT_INTERVAL_US);
-
-  // Validate that settings took effect
-
-  validateSensorEnabled(REPORT_ID_ACCELERATION);
-  validateSensorEnabled(REPORT_ID_GYROSCOPE);
-  validateSensorEnabled(REPORT_ID_MAGNETIC_FIELD);
-  validateSensorEnabled(REPORT_ID_LINEAR_ACCEL);
-  validateSensorEnabled(REPORT_ID_ROTATION_VECTOR);
-  validateSensorEnabled(REPORT_ID_GRAVITY);
-  validateSensorEnabled(REPORT_ID_GAME_ROTATION_VEC);
-  validateSensorEnabled(REPORT_ID_RAW_ACCEL);
-  validateSensorEnabled(REPORT_ID_RAW_GYRO);
-  validateSensorEnabled(REPORT_ID_RAW_MAG);
+  uint8_t* features = {
+    REPORT_ID_ACCELERATION,
+    REPORT_ID_GYROSCOPE,
+    REPORT_ID_MAGNETIC_FIELD,
+    REPORT_ID_LINEAR_ACCEL,
+    REPORT_ID_ROTATION_VECTOR,
+    REPORT_ID_GRAVITY,
+    REPORT_ID_GAME_ROTATION_VEC,
+    REPORT_ID_RAW_ACCEL,
+    REPORT_ID_RAW_GYRO,
+    REPORT_ID_RAW_MAG
+  };
+  for (uint8_t i = 0; i < sizeof(features); i++) {
+    sendSetFeatureCommand(features[i], REPORT_INTERVAL_US);
+    validateSensorEnabled(features[i]);
+  }
 
   // Wait for H_INTN to go low, indicating data is ready
   do {
@@ -111,7 +104,7 @@ void ImuDriver::sendSetFeatureCommand(uint8_t reportId, uint32_t interval_us) {
   chipSelect(false);
 }
 
-void sendCommand(uint8_t command) {
+void ImuDriver::sendCommand(uint8_t command) {
 
 }
 
