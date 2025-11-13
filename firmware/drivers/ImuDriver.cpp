@@ -51,6 +51,7 @@ bool ImuDriver::initialize() {
     REPORT_ID_RAW_GYRO,
     REPORT_ID_RAW_MAG
   };
+
   for (uint8_t i = 0; i < sizeof(features); i++) {
     sendSetFeatureCommand(features[i], REPORT_INTERVAL_US);
     validateSensorEnabled(features[i]);
@@ -87,7 +88,12 @@ void ImuDriver::sendSetFeatureCommand(uint8_t reportId, uint32_t interval_us) {
   // See page 43 of the docs
   uint8_t command[21];
 
+  for (uint8_t i = 0; i < sizeof(command); i++) {
+    command[i] = 0x00;
+  }
+
   command[0] = 0x15;
+  
   command[2] = 0x02;
 
   command[4] = reportId;
@@ -104,7 +110,16 @@ void ImuDriver::sendSetFeatureCommand(uint8_t reportId, uint32_t interval_us) {
   chipSelect(false);
 }
 
-void ImuDriver::sendCommand(uint8_t command) {
+void ImuDriver::sendCommand(uint8_t id) {
+  uint8_t command[2];
+
+  command[0] = id;
+  command[1] = 0x00; // Reserved
+
+  // Send the command
+  chipSelect(true);
+  spiWrite(command, sizeof(command));
+  chipSelect(false);
 
 }
 
