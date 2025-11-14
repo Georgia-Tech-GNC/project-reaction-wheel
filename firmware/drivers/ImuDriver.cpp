@@ -65,6 +65,53 @@ bool ImuDriver::initialize() {
   return true;
 }
 
+bool ImuDriver::update() {
+  uint16_t length;
+  uint8_t channel;
+
+  bool processedData = false;
+
+  while (readSHTPHeader(length, channel))
+  {
+    uint8_t buffer[256];
+    if (!readSHTPPacket(buffer, length)) {
+      return processedData;
+    }
+
+    // Parse the packet based on report ID
+    uint8_t reportId = buffer[0];
+    switch (reportId) {
+      case REPORT_ID_ROTATION_VECTOR:
+        float roll, pitch, yaw;
+        if (readEuler(roll, pitch, yaw)) {
+          processedData = true;
+        }
+        break;
+      case REPORT_ID_ACCELERATION:
+        break;
+      case REPORT_ID_GYROSCOPE:
+        float gx, gy, gz;
+        if (readGyro(gx, gy, gz)) {
+          
+        }
+        break;
+      case REPORT_ID_MAGNETIC_FIELD:
+        break;
+      case REPORT_ID_LINEAR_ACCEL:
+        break;
+      case REPORT_ID_GRAVITY:
+        break;
+      default:
+        // Unknown report ID
+        break;
+    }
+
+    processedData = true;
+  }
+  
+  return processedData;
+}
+
 bool ImuDriver::readSHTPHeader(uint16_t& length, uint8_t& channel) {
   // Pull CS low
   chipSelect(true);
