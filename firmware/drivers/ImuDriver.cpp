@@ -46,10 +46,6 @@ bool ImuDriver::initialize() {
     REPORT_ID_LINEAR_ACCEL,
     REPORT_ID_ROTATION_VECTOR,
     REPORT_ID_GRAVITY,
-    REPORT_ID_GAME_ROTATION_VEC,
-    REPORT_ID_RAW_ACCEL,
-    REPORT_ID_RAW_GYRO,
-    REPORT_ID_RAW_MAG
   };
 
   for (uint8_t i = 0; i < sizeof(features); i++) {
@@ -63,13 +59,6 @@ bool ImuDriver::initialize() {
   } while (intPinState == GPIO_PIN_SET);
 
   return true;
-}
-
-void readTriplet(uint16_t& x, uint16_t& y, uint16_t& z,
-                 uint8_t* buffer, uint8_t startIndex) {
-  x = (buffer[startIndex + 1] << 8) | buffer[startIndex + 0];
-  y = (buffer[startIndex + 3] << 8) | buffer[startIndex + 2];
-  z = (buffer[startIndex + 5] << 8) | buffer[startIndex + 4];
 }
 
 bool ImuDriver::update() {
@@ -89,27 +78,27 @@ bool ImuDriver::update() {
     uint8_t reportId = buffer[0];
     switch (reportId) {
       case REPORT_ID_ROTATION_VECTOR:
-        readTriplet(rotX, rotY, rotZ, buffer, 4);
+        parseQuaternion(buffer, rotW, rotX, rotY, rotZ);
         processedData = true;
         break;
       case REPORT_ID_ACCELERATION:
-        readTriplet(accelX, accelY, accelZ, buffer, 4);
+        parseAccel(buffer, accelX, accelY, accelZ);
         processedData = true;
         break;
       case REPORT_ID_GYROSCOPE:
-        readTriplet(gyroX, gyroY, gyroZ, buffer, 4);
+        parseGyro(buffer, gyroX, gyroY, gyroZ);
         processedData = true;
         break;
       case REPORT_ID_MAGNETIC_FIELD:
-        readTriplet(magX, magY, magZ, buffer, 4);
+        parseMag(buffer, magX, magY, magZ);
         processedData = true;
         break;
       case REPORT_ID_LINEAR_ACCEL:
-        readTriplet(linAccelX, linAccelY, linAccelZ, buffer, 4);
+        parseLinearAccel(buffer, linAccelX, linAccelY, linAccelZ);
         processedData = true;
         break;
       case REPORT_ID_GRAVITY:
-        readTriplet(gravityX, gravityY, gravityZ, buffer, 4);
+        parseGravity(buffer, gravityX, gravityY, gravityZ);
         processedData = true;
         break;
       default:
@@ -197,4 +186,76 @@ bool ImuDriver::validateSensorEnabled(uint8_t reportId) {
   } 
 
   return response[0] == HEADER_REPORT_ID && response[1] == reportId;
+}
+
+void ImuDriver::parseQuaternion(const uint8_t* packet, float& w, float& x, float& y, float& z) {
+  float rawW = (float)((packet[5] << 8) | packet[4]);
+  float rawX = (float)((packet[7] << 8) | packet[6]);
+  float rawY = (float)((packet[9] << 8) | packet[8]);
+  float rawZ = (float)((packet[11] << 8) | packet[10]);
+
+  w = rawW / QUATERNION_SCALE;
+  x = rawX / QUATERNION_SCALE;
+  y = rawY / QUATERNION_SCALE;
+  z = rawZ / QUATERNION_SCALE;
+}
+
+void ImuDriver::parseEuler(const uint8_t* packet, float& roll, float& pitch, float& yaw) {
+  float rawRoll = (float)((packet[5] << 8) | packet[4]);
+  float rawPitch = (float)((packet[7] << 8) | packet[6]);
+  float rawYaw = (float)((packet[9] << 8) | packet[8]);
+
+  roll = rawRoll / EULER_SCALE;
+  pitch = rawPitch / EULER_SCALE;
+  yaw = rawYaw / EULER_SCALE;
+}
+
+void ImuDriver::parseAccel(const uint8_t* packet, float& ax, float& ay, float& az) {
+  float rawAx = (float)((packet[5] << 8) | packet[4]);
+  float rawAy = (float)((packet[7] << 8) | packet[6]);
+  float rawAz = (float)((packet[9] << 8) | packet[8]);
+
+  ax = rawAx / ACCEL_SCALE;
+  ay = rawAy / ACCEL_SCALE;
+  az = rawAz / ACCEL_SCALE;
+}
+
+void ImuDriver::parseGyro(const uint8_t* packet, float& gx, float& gy, float& gz) {
+  float rawGx = (float)((packet[5] << 8) | packet[4]);
+  float rawGy = (float)((packet[7] << 8) | packet[6]);
+  float rawGz = (float)((packet[9] << 8) | packet[8]);
+
+  gx = rawGx / GYRO_SCALE;
+  gy = rawGy / GYRO_SCALE;
+  gz = rawGz / GYRO_SCALE;
+}
+
+void ImuDriver::parseMag(const uint8_t* packet, float& mx, float& my, float& mz) {
+  float rawMx = (float)((packet[5] << 8) | packet[4]);
+  float rawMy = (float)((packet[7] << 8) | packet[6]);
+  float rawMz = (float)((packet[9] << 8) | packet[8]);
+
+  mx = rawMx / MAG_SCALE;
+  my = rawMy / MAG_SCALE;
+  mz = rawMz / MAG_SCALE;
+}
+
+void ImuDriver::parseLinearAccel(const uint8_t* packet, float& lx, float& ly, float& lz) {
+  float rawLx = (float)((packet[5] << 8) | packet[4]);
+  float rawLy = (float)((packet[7] << 8) | packet[6]);
+  float rawLz = (float)((packet[9] << 8) | packet[8]);
+
+  lx = rawLx / LINEAR_ACCEL_SCALE;
+  ly = rawLy / LINEAR_ACCEL_SCALE;
+  lz = rawLz / LINEAR_ACCEL_SCALE;
+}
+
+void ImuDriver::parseGravity(const uint8_t* packet, float& gx, float& gy, float& gz) {
+  float rawGx = (float)((packet[5] << 8) | packet[4]);
+  float rawGy = (float)((packet[7] << 8) | packet[6]);
+  float rawGz = (float)((packet[9] << 8) | packet[8]);
+
+  gx = rawGx / GRAVITY_SCALE;
+  gy = rawGy / GRAVITY_SCALE;
+  gz = rawGz / GRAVITY_SCALE;
 }

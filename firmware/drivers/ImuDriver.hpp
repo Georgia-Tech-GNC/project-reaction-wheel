@@ -100,13 +100,12 @@ private:
     //-----------------------------------------------------------------------
     // Stored data
     //-----------------------------------------------------------------------
-    uint16_t rotX, rotY, rotZ;
-    uint16_t accelX, accelY, accelZ;
-    uint16_t gyroX, gyroY, gyroZ;
-    uint16_t magX, magY, magZ;
-    uint16_t linAccelX, linAccelY, linAccelZ;
-    uint16_t gravityX, gravityY, gravityZ;
-
+    float rotW, rotX, rotY, rotZ;
+    float accelX, accelY, accelZ;
+    float gyroX, gyroY, gyroZ;
+    float magX, magY, magZ;
+    float linAccelX, linAccelY, linAccelZ;
+    float gravityX, gravityY, gravityZ;
     //-----------------------------------------------------------------------
     // Constants and report IDs
     //-----------------------------------------------------------------------
@@ -130,6 +129,14 @@ private:
     static constexpr uint8_t REPORT_ID_RAW_ACCEL         = 0x14;
     static constexpr uint8_t REPORT_ID_RAW_GYRO          = 0x15;
     static constexpr uint8_t REPORT_ID_RAW_MAG           = 0x16;
+
+    static constexpr float QUATERNION_SCALE = 1.0f / (1 << 14);
+    static constexpr float EULER_SCALE = 1.0f / (1 << 14);
+    static constexpr float ACCEL_SCALE = 1.0f / (1 << 14);
+    static constexpr float GYRO_SCALE = 1.0f / (1 << 14);
+    static constexpr float MAG_SCALE = 1.0f / (1 << 14);
+    static constexpr float LINEAR_ACCEL_SCALE = 1.0f / (1 << 14);
+    static constexpr float GRAVITY_SCALE = 1.0f / (1 << 14);
 
     //-----------------------------------------------------------------------
     // SPI helpers
