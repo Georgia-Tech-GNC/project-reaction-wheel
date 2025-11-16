@@ -65,6 +65,13 @@ bool ImuDriver::initialize() {
   return true;
 }
 
+void readTriplet(uint16_t& x, uint16_t& y, uint16_t& z,
+                 uint8_t* buffer, uint8_t startIndex) {
+  x = (buffer[startIndex + 1] << 8) | buffer[startIndex + 0];
+  y = (buffer[startIndex + 3] << 8) | buffer[startIndex + 2];
+  z = (buffer[startIndex + 5] << 8) | buffer[startIndex + 4];
+}
+
 bool ImuDriver::update() {
   uint16_t length;
   uint8_t channel;
@@ -73,7 +80,7 @@ bool ImuDriver::update() {
 
   while (readSHTPHeader(length, channel))
   {
-    uint8_t buffer[256];
+    uint8_t buffer[10];
     if (!readSHTPPacket(buffer, length)) {
       return processedData;
     }
@@ -82,24 +89,28 @@ bool ImuDriver::update() {
     uint8_t reportId = buffer[0];
     switch (reportId) {
       case REPORT_ID_ROTATION_VECTOR:
-        float roll, pitch, yaw;
-        if (readEuler(roll, pitch, yaw)) {
-          processedData = true;
-        }
+        readTriplet(rotX, rotY, rotZ, buffer, 4);
+        processedData = true;
         break;
       case REPORT_ID_ACCELERATION:
+        readTriplet(accelX, accelY, accelZ, buffer, 4);
+        processedData = true;
         break;
       case REPORT_ID_GYROSCOPE:
-        float gx, gy, gz;
-        if (readGyro(gx, gy, gz)) {
-          
-        }
+        readTriplet(gyroX, gyroY, gyroZ, buffer, 4);
+        processedData = true;
         break;
       case REPORT_ID_MAGNETIC_FIELD:
+        readTriplet(magX, magY, magZ, buffer, 4);
+        processedData = true;
         break;
       case REPORT_ID_LINEAR_ACCEL:
+        readTriplet(linAccelX, linAccelY, linAccelZ, buffer, 4);
+        processedData = true;
         break;
       case REPORT_ID_GRAVITY:
+        readTriplet(gravityX, gravityY, gravityZ, buffer, 4);
+        processedData = true;
         break;
       default:
         // Unknown report ID

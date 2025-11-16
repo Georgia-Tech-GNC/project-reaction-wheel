@@ -98,6 +98,16 @@ private:
     uint16_t intPin;
 
     //-----------------------------------------------------------------------
+    // Stored data
+    //-----------------------------------------------------------------------
+    uint16_t rotX, rotY, rotZ;
+    uint16_t accelX, accelY, accelZ;
+    uint16_t gyroX, gyroY, gyroZ;
+    uint16_t magX, magY, magZ;
+    uint16_t linAccelX, linAccelY, linAccelZ;
+    uint16_t gravityX, gravityY, gravityZ;
+
+    //-----------------------------------------------------------------------
     // Constants and report IDs
     //-----------------------------------------------------------------------
     static constexpr uint8_t CHANNEL_INPUT_REPORTS = 3;
