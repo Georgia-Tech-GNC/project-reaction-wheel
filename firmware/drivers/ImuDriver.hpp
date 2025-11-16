@@ -130,14 +130,6 @@ private:
     static constexpr uint8_t REPORT_ID_RAW_GYRO          = 0x15;
     static constexpr uint8_t REPORT_ID_RAW_MAG           = 0x16;
 
-    static constexpr float QUATERNION_SCALE = 1.0f / (1 << 14);
-    static constexpr float EULER_SCALE = 1.0f / (1 << 14);
-    static constexpr float ACCEL_SCALE = 1.0f / (1 << 14);
-    static constexpr float GYRO_SCALE = 1.0f / (1 << 14);
-    static constexpr float MAG_SCALE = 1.0f / (1 << 14);
-    static constexpr float LINEAR_ACCEL_SCALE = 1.0f / (1 << 14);
-    static constexpr float GRAVITY_SCALE = 1.0f / (1 << 14);
-
     //-----------------------------------------------------------------------
     // SPI helpers
     //-----------------------------------------------------------------------
