@@ -69,6 +69,46 @@ bool ImuDriver::readQuaternion(float& w, float& x, float& y, float& z) {
   return true;
 }
 
+bool ImuDriver::readEuler(float& roll, float& pitch, float& yaw) {
+  quaternionToEuler(rotW, rotX, rotY, rotZ, roll, pitch, yaw);
+  return true;
+}
+
+bool ImuDriver::readAccel(float& ax, float& ay, float& az) {
+  ax = accelX;
+  ay = accelY;
+  az = accelZ;
+  return true;
+}
+
+bool ImuDriver::readGyro(float& gx, float& gy, float& gz) {
+  gx = gyroX;
+  gy = gyroY;
+  gz = gyroZ;
+  return true;
+}
+
+bool ImuDriver::readMag(float& mx, float& my, float& mz) {
+  mx = magX;
+  my = magY;
+  mz = magZ;
+  return true;
+}
+
+bool ImuDriver::readLinearAccel(float& lx, float& ly, float& lz) {
+  lx = linAccelX;
+  ly = linAccelY;
+  lz = linAccelZ;
+  return true;
+}
+
+bool ImuDriver::readGravity(float& gx, float& gy, float& gz) {
+  gx = gravityX;
+  gy = gravityY;
+  gz = gravityZ;
+  return true;
+}
+
 bool ImuDriver::update() {
   uint16_t length;
   uint8_t channel;
@@ -273,4 +313,25 @@ void ImuDriver::parseGravity(const uint8_t* packet, float& gx, float& gy, float&
   gx = rawGx;
   gy = rawGy;
   gz = rawGz;
+}
+
+void quaternionToEuler(float w, float x, float y, float z, float& roll, float& pitch, float& yaw) {
+  // Copilot generated the below, I haven't gotten to it yet.
+
+  // Roll (x-axis rotation)
+  float sinr_cosp = 2.0f * (w * x + y * z);
+  float cosr_cosp = 1.0f - 2.0f * (x * x + y * y);
+  roll = atan2f(sinr_cosp, cosr_cosp) * (180.0f / M_PI);
+
+  // Pitch (y-axis rotation)
+  float sinp = 2.0f * (w * y - z * x);
+  if (fabsf(sinp) >= 1)
+    pitch = copysignf(M_PI / 2.0f, sinp) * (180.0f / M_PI); // use 90 degrees if out of range
+  else
+    pitch = asinf(sinp) * (180.0f / M_PI);
+
+  // Yaw (z-axis rotation)
+  float siny_cosp = 2.0f * (w * z + x * y);
+  float cosy_cosp = 1.0f - 2.0f * (y * y + z * z);
+  yaw = atan2f(siny_cosp, cosy_cosp) * (180.0f / M_PI);
 }
