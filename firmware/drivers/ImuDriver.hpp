@@ -100,11 +100,17 @@ private:
     //-----------------------------------------------------------------------
     // Stored data
     //-----------------------------------------------------------------------
+    bool rotUpdated = false;
     float rotW, rotX, rotY, rotZ;
+    bool accelUpdated = false;
     float accelX, accelY, accelZ;
+    bool gyroUpdated = false;
     float gyroX, gyroY, gyroZ;
+    bool magUpdated = false;
     float magX, magY, magZ;
+    bool linAccelUpdated = false;
     float linAccelX, linAccelY, linAccelZ;
+    bool gravityUpdated = false;
     float gravityX, gravityY, gravityZ;
 
     uint8_t qPoint;

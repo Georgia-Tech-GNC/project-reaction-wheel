@@ -68,47 +68,68 @@ bool ImuDriver::readQuaternion(float& w, float& x, float& y, float& z) {
   x = rotX;
   y = rotY;
   z = rotZ;
-  return true;
+
+  bool updated = rotUpdated;
+  rotUpdated = false;
+  return updated;
 }
 
 bool ImuDriver::readEuler(float& roll, float& pitch, float& yaw) {
   quaternionToEuler(rotW, rotX, rotY, rotZ, roll, pitch, yaw);
-  return true;
+
+  bool updated = rotUpdated;
+  rotUpdated = false;
+  return updated;
 }
 
 bool ImuDriver::readAccel(float& ax, float& ay, float& az) {
   ax = accelX;
   ay = accelY;
   az = accelZ;
-  return true;
+
+  bool updated = accelUpdated;
+  accelUpdated = false;
+  return updated;
 }
 
 bool ImuDriver::readGyro(float& gx, float& gy, float& gz) {
   gx = gyroX;
   gy = gyroY;
   gz = gyroZ;
-  return true;
+
+  bool updated = gyroUpdated;
+  gyroUpdated = false;
+  return updated;
 }
 
 bool ImuDriver::readMag(float& mx, float& my, float& mz) {
   mx = magX;
   my = magY;
   mz = magZ;
-  return true;
+
+  bool updated = magUpdated;
+  magUpdated = false;
+  return updated;
 }
 
 bool ImuDriver::readLinearAccel(float& lx, float& ly, float& lz) {
   lx = linAccelX;
   ly = linAccelY;
   lz = linAccelZ;
-  return true;
+
+  bool updated = linAccelUpdated;
+  linAccelUpdated = false;
+  return updated;
 }
 
 bool ImuDriver::readGravity(float& gx, float& gy, float& gz) {
   gx = gravityX;
   gy = gravityY;
   gz = gravityZ;
-  return true;
+
+  bool updated = gravityUpdated;
+  gravityUpdated = false;
+  return updated;
 }
 
 bool ImuDriver::update() {
@@ -130,26 +151,32 @@ bool ImuDriver::update() {
       case REPORT_ID_ROTATION_VECTOR:
         parseQuaternion(buffer, rotW, rotX, rotY, rotZ);
         processedData = true;
+        rotUpdated = true;
         break;
       case REPORT_ID_ACCELERATION:
         parseAccel(buffer, accelX, accelY, accelZ);
         processedData = true;
+        accelUpdated = true;
         break;
       case REPORT_ID_GYROSCOPE:
         parseGyro(buffer, gyroX, gyroY, gyroZ);
         processedData = true;
+        gyroUpdated = true;
         break;
       case REPORT_ID_MAGNETIC_FIELD:
         parseMag(buffer, magX, magY, magZ);
         processedData = true;
+        magUpdated = true;
         break;
       case REPORT_ID_LINEAR_ACCEL:
         parseLinearAccel(buffer, linAccelX, linAccelY, linAccelZ);
         processedData = true;
+        linAccelUpdated = true;
         break;
       case REPORT_ID_GRAVITY:
         parseGravity(buffer, gravityX, gravityY, gravityZ);
         processedData = true;
+        gravityUpdated = true;
         break;
       default:
         // Unknown report ID
