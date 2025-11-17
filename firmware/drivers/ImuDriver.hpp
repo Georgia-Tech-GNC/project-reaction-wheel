@@ -146,7 +146,6 @@ private:
     void chipSelect(bool state);
     void spiWrite(uint8_t* data, uint16_t length);
     void spiRead(uint8_t* buffer, uint16_t length);
-    bool spiTransfer(uint8_t* tx, uint8_t* rx, uint16_t length);
 
     //-----------------------------------------------------------------------
     // SHTP helpers

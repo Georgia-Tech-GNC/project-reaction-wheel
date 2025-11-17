@@ -409,3 +409,25 @@ void quaternionToEuler(float w, float x, float y, float z, float& roll, float& p
   float cosy_cosp = 1.0f - 2.0f * (y * y + z * z);
   yaw = atan2f(siny_cosp, cosy_cosp) * (180.0f / M_PI);
 }
+
+void ImuDriver::chipSelect(bool state) {
+  if (state) {
+    HAL_GPIO_WritePin(csPort, csPin, GPIO_PIN_SET);
+  } else {
+    HAL_GPIO_WritePin(csPort, csPin, GPIO_PIN_RESET);
+  }
+}
+
+/**
+ * SPI guide here: https://deepbluembedded.com/stm32-spi-tutorial/
+ */
+void ImuDriver::spiWrite(uint8_t* data, uint16_t length) {
+  HAL_SPI_Transmit(hspi, data, length, HAL_MAX_DELAY);
+}
+
+/**
+ * SPI guide here: https://deepbluembedded.com/stm32-spi-tutorial/
+ */
+void ImuDriver::spiRead(uint8_t* data, uint16_t length) {
+  HAL_SPI_Receive(hspi, data, length, HAL_MAX_DELAY);
+}
