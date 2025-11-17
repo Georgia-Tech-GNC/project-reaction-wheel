@@ -157,6 +157,8 @@ private:
     void parseMag(const uint8_t* packet, float& mx, float& my, float& mz);
     void parseLinearAccel(const uint8_t* packet, float& lx, float& ly, float& lz);
     void parseGravity(const uint8_t* packet, float& gx, float& gy, float& gz);
+
+    uint8_t getQPoint();
 };
 
 #endif // IMU_DRIVER_HPP

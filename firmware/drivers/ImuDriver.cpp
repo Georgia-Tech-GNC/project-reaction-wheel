@@ -196,16 +196,23 @@ bool ImuDriver::validateSensorEnabled(uint8_t reportId) {
   return response[0] == HEADER_REPORT_ID && response[1] == reportId;
 }
 
-void ImuDriver::parseQuaternion(const uint8_t* packet, float& w, float& x, float& y, float& z) {
-  float rawW = (float)((packet[5] << 8) | packet[4]);
-  float rawX = (float)((packet[7] << 8) | packet[6]);
-  float rawY = (float)((packet[9] << 8) | packet[8]);
-  float rawZ = (float)((packet[11] << 8) | packet[10]);
+uint8_t ImuDriver::getQPoint() {
+  // Placeholder implementation
+  return 14;
+}
 
-  w = rawW;
-  x = rawX;
-  y = rawY;
-  z = rawZ;
+void ImuDriver::parseQuaternion(const uint8_t* packet, float& w, float& x, float& y, float& z) {
+  uint8_t rawW = (packet[5] << 8) | packet[4];
+  uint8_t rawX = (packet[7] << 8) | packet[6];
+  uint8_t rawY = (packet[9] << 8) | packet[8];
+  uint8_t rawZ = (packet[11] << 8) | packet[10];
+
+  uint8_t qPoint = getQPoint();
+
+  w = rawW << qPoint;
+  x = rawX << qPoint;
+  y = rawY << qPoint;
+  z = rawZ << qPoint;
 }
 
 void ImuDriver::parseEuler(const uint8_t* packet, float& roll, float& pitch, float& yaw) {
