@@ -53,6 +53,8 @@ bool ImuDriver::initialize() {
     validateSensorEnabled(features[i]);
   }
 
+  fetchQPoint();
+
   // Wait for H_INTN to go low, indicating data is ready
   do {
     intPinState = HAL_GPIO_ReadPin(intPort, intPin);
@@ -215,7 +217,6 @@ void ImuDriver::sendCommand(uint8_t id) {
   chipSelect(true);
   spiWrite(command, sizeof(command));
   chipSelect(false);
-
 }
 
 bool ImuDriver::validateSensorEnabled(uint8_t reportId) {
@@ -236,9 +237,54 @@ bool ImuDriver::validateSensorEnabled(uint8_t reportId) {
   return response[0] == HEADER_REPORT_ID && response[1] == reportId;
 }
 
-uint8_t ImuDriver::getQPoint() {
-  // Placeholder implementation
-  return 14;
+bool ImuDriver::fetchQPoint() {
+  uint32_t qPoint;
+  if (!frsReadRequest(0xE30B, qPoint)) {
+    return false;
+  }
+  this->qPoint = qPoint;
+  return true;
+}
+
+bool ImuDriver::frsReadRequest(uint16_t type, uint32_t& output) {
+  uint8_t header[4];
+  header[0] = 0x00; // Length (MSB)
+  header[1] = 0x08; // Length (LSB)
+  header[2] = 0x02; // Channel
+  header[3] = packetsSent++; // Sequence number
+
+  chipSelect(true);
+  spiWrite(header, sizeof(header));
+  chipSelect(false);
+
+  uint8_t request[8];
+  for (uint8_t i = 0; i < sizeof(request); i++) {
+    request[i] = 0x00;
+  }
+
+  request[0] = 0xF4; // FRS Read Request
+
+  request[4] = (type >> 0) & 0xFF; // Type LSB
+  request[5] = (type >> 8) & 0xFF; // Type MSB
+
+  chipSelect(true);
+  spiWrite(request, sizeof(request));
+  chipSelect(false);
+
+  uint16_t length;
+  uint8_t channel;
+  if (!readSHTPHeader(length, channel)) {
+    return false;
+  }
+
+  uint8_t response[16];
+  if (!readSHTPPacket(response, length)) {
+    return false;
+  }
+
+  output = (response[5] << 24) | (response[6] << 16) | (response[7] << 8) | response[8];
+
+  return true;
 }
 
 void ImuDriver::parseQuaternion(const uint8_t* packet, float& w, float& x, float& y, float& z) {
@@ -246,8 +292,6 @@ void ImuDriver::parseQuaternion(const uint8_t* packet, float& w, float& x, float
   uint8_t rawX = (packet[7] << 8) | packet[6];
   uint8_t rawY = (packet[9] << 8) | packet[8];
   uint8_t rawZ = (packet[11] << 8) | packet[10];
-
-  uint8_t qPoint = getQPoint();
 
   w = rawW << qPoint;
   x = rawX << qPoint;
@@ -315,6 +359,9 @@ void ImuDriver::parseGravity(const uint8_t* packet, float& gx, float& gy, float&
   gz = rawGz;
 }
 
+/**
+ * TODO
+ */
 void quaternionToEuler(float w, float x, float y, float z, float& roll, float& pitch, float& yaw) {
   // Copilot generated the below, I haven't gotten to it yet.
 

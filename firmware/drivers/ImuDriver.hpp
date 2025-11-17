@@ -106,6 +106,10 @@ private:
     float magX, magY, magZ;
     float linAccelX, linAccelY, linAccelZ;
     float gravityX, gravityY, gravityZ;
+
+    uint8_t qPoint;
+
+    uint8_t packetsSent = 0;
     //-----------------------------------------------------------------------
     // Constants and report IDs
     //-----------------------------------------------------------------------
@@ -145,7 +149,9 @@ private:
     bool readSHTPPacket(uint8_t* buffer, uint16_t maxLen);
     void sendSetFeatureCommand(uint8_t reportId, uint32_t interval_us);
     void sendCommand(uint8_t id);
+    bool frsReadRequest(uint16_t type, uint32_t& output);
     bool validateSensorEnabled(uint8_t reportId);
+    bool fetchQPoint();
 
     //-----------------------------------------------------------------------
     // Parsing functions
@@ -157,8 +163,6 @@ private:
     void parseMag(const uint8_t* packet, float& mx, float& my, float& mz);
     void parseLinearAccel(const uint8_t* packet, float& lx, float& ly, float& lz);
     void parseGravity(const uint8_t* packet, float& gx, float& gy, float& gz);
-
-    uint8_t getQPoint();
 };
 
 #endif // IMU_DRIVER_HPP
