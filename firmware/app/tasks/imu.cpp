@@ -7,16 +7,21 @@
 #include <inttypes.h>
 #include "message_buffer.h"
 #include "FreeRTOS.h"
+#include "semaphore.h"
 
 constexpr TickType_t period = frequencyToTickPeriod(200);
 
 static void imuTask (void* pvParameters) {
   auto* heartbeatMutex = static_cast<SemaphoreHandle_t*>(pvParameters[0]);
   auto* heartbeats = static_cast<SupervisorHeartbeats*>(pvParameters[1]);
+  ImuDriver imuDriver(&hspi1, IMU_CS_GPIO_Port, IMU_CS_Pin, IMU_INT_GPIO_Port, IMU_INT_Pin);
 
   TickType_t lastWakeTime = xTaskGetTickCount();
 
   while(true) {
+    xSemaphoreTake(imuDataReadySemaphore, portMAX_DELAY);
+    imuDriver.update();
+
     std::printf("Roll rate: 1.0\n");
 
     xSemaphoreTake(*heartbeatMutex, portMAX_DELAY);
