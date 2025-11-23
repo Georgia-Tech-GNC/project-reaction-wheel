@@ -71,7 +71,10 @@ public:
      */
     bool isBusy();
 
+   
+
 private:
+
     QSPI_HandleTypeDef* hqspi; ///< QSPI handle from HAL
     GPIO_TypeDef* csPort;      ///< GPIO port for chip select
     uint16_t csPin;            ///< GPIO pin for chip select
@@ -84,6 +87,12 @@ private:
     static constexpr uint8_t CMD_READ_STATUS1  = 0x05;
     static constexpr uint8_t CMD_FAST_READ_QIO = 0xEB;  // Fast Read Quad I/O
     static constexpr uint8_t STATUS_WIP_BIT    = 0x01;
+
+     enum class REG_ADDRESS : uint8_t{
+        MANUFACTURER_ID = 0x90,
+        MEMORY_TYPE_ID = 0x40,
+        CAPACITY_ID = 0x17
+    };
 
     // Internal helpers
     void writeEnable();
