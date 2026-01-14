@@ -1,43 +1,35 @@
 #include "tasks.hpp"
 #include "utils/time.hpp"
-#include <stdio.h>
 #include <cstdio>
-#include <cstring>
-#include <cstdint>
-#include <inttypes.h>
-#include "message_buffer.h"
-#include "FreeRTOS.h"
 
-constexpr TickType_t period = frequencyToTickPeriod(200);
+constexpr TickType_t period = frequencyToTickPeriod(100);
 
-static void imuTask (void* pvParameters) {
-  auto* heartbeatMutex = static_cast<SemaphoreHandle_t*>(pvParameters[0]);
-  auto* heartbeats = static_cast<SupervisorHeartbeats*>(pvParameters[1]);
-
+static void imuTask(void* pvParameters) {
+  auto supervisorHandle = static_cast<TaskHandle_t>(pvParameters);
   TickType_t lastWakeTime = xTaskGetTickCount();
 
-  while(true) {
-    std::printf("Roll rate: 1.0\n");
+  float rollRate = 1.0f;
 
-    xSemaphoreTake(*heartbeatMutex, portMAX_DELAY);
-    heartbeats->imu = true;
-    xSemaphoreGive(*heartbeatMutex);
+  while (true) {
+    std::printf("Roll rate: %.2f\n", rollRate);
+    rollRate += 0.01f;
+
+    // Heartbeat pulse: set IMU bit in supervisor's notification value.
+    xTaskNotify(supervisorHandle, SUPERVISOR_NOTIFY_IMU_BIT, eSetBits);
 
     vTaskDelayUntil(&lastWakeTime, period);
   }
 }
 
 constexpr uint32_t stackSize = 1024;
-constexpr UBaseType_t priority = 1;
+constexpr UBaseType_t priority = 2;
 
-void createImuTask(SupervisorHeartbeats* heartbeats, SemaphoreHandle_t* heartbeatMutex) {
-  void* params[2] = {heartbeatMutex, heartbeats};
-
+void createImuTask(TaskHandle_t supervisorHandle) {
   xTaskCreate(
     imuTask,
     "imu",
     stackSize,
-    params,
+    static_cast<void*>(supervisorHandle),
     priority,
     nullptr
   );

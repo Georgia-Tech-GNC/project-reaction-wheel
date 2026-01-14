@@ -1,50 +1,42 @@
 #include "tasks.hpp"
 #include "utils/time.hpp"
-#include <cstdlib>
-#include <stdio.h>
-#include <vector>
-#include <cstdint>
-#include <inttypes.h>
-#include "message_buffer.h"
-#include "FreeRTOS.h"
+#include <cstdio>
 
+// update these as needed
 constexpr TickType_t period = frequencyToTickPeriod(10);
+constexpr TickType_t freshnessWindow = pdMS_TO_TICKS(200);
 
-constexpr TickType_t bufferReceiveTimeoutTicks = pdMS_TO_TICKS(10);
-
-static void resetHeartbeats(SupervisorHeartbeats* heartbeats) {
-  heartbeats->control = false;
-  heartbeats->imu = false;
-}
-
-static void supervisorTask (void* pvParameters) {
-  auto* heartbeatMutex = static_cast<SemaphoreHandle_t*>(pvParameters[0]);
-  auto* heartbeats = static_cast<SupervisorHeartbeats*>(pvParameters[1]);
-  TaskHandle_t controlTask = xTaskGetHandle("control"), imuTask = xTaskGetHandle("imu");
-
+static void supervisorTask(void* /*pvParameters*/) {
   TickType_t lastWakeTime = xTaskGetTickCount();
 
-  char receivedStr[32];
-  char* endChar;
+  // 0 means "never seen"; system will report not-alive until first pulses arrive.
+  TickType_t lastControlTick = 0;
+  TickType_t lastImuTick     = 0;
 
-  int iteration = 0;
+  while (true) {
+    const TickType_t now = xTaskGetTickCount();
 
-  while(true) {
-    iteration++;
+    // Read bits that have been set since last time and clear what we read
+    uint32_t notifiedBits = 0;
+    (void) xTaskNotifyWait(
+      0u,            // clear no bits on entry
+      0xFFFFFFFFu,   // clear all bits on exit
+      &notifiedBits,
+      0              // non-blocking
+    );
 
-    xSemaphoreTake(*heartbeatMutex, portMAX_DELAY);
-    if (!heartbeats->control || !heartbeats->imu) {
-      resetHeartbeats(heartbeats);
-      xSemaphoreGive(*heartbeatMutex);
-      continue;
+    if (notifiedBits & SUPERVISOR_NOTIFY_CONTROL_BIT) {
+      lastControlTick = now;
+    }
+    if (notifiedBits & SUPERVISOR_NOTIFY_IMU_BIT) {
+      lastImuTick = now;
     }
 
-    resetHeartbeats(heartbeats);
-    xSemaphoreGive(*heartbeatMutex);
+    const bool controlFresh = (lastControlTick != 0) && ((now - lastControlTick) <= freshnessWindow);
+    const bool imuFresh     = (lastImuTick     != 0) && ((now - lastImuTick)     <= freshnessWindow);
 
-    if (iteration == 10) {
-      iteration = 0;
-      std::printf("Supervisor alive.\n");
+    if (controlFresh && imuFresh) {
+      std::printf("Supervisor alive\n");
     }
 
     vTaskDelayUntil(&lastWakeTime, period);
@@ -54,15 +46,17 @@ static void supervisorTask (void* pvParameters) {
 constexpr uint32_t stackSize = 1024;
 constexpr UBaseType_t priority = 1;
 
-void createSupervisorTask(SupervisorHeartbeats* heartbeats, SemaphoreHandle_t* heartbeatMutex) {
-  void* params[2] = {heartbeatMutex, heartbeats};
+TaskHandle_t createSupervisorTask() {
+  TaskHandle_t handle = nullptr;
 
   xTaskCreate(
     supervisorTask,
     "supervisor",
     stackSize,
-    params,
+    nullptr,
     priority,
-    nullptr
+    &handle
   );
+
+  return handle;
 }

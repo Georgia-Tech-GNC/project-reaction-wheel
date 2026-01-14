@@ -27,7 +27,8 @@ file(GLOB_RECURSE SOURCES
     autogen_STM32/Drivers/STM32H7xx_HAL_Driver/Src/*.c
     autogen_STM32/Middlewares/Third_Party/FreeRTOS/Source/*.c
     autogen_STM32/Middlewares/Third_Party/FreeRTOS/Source/portable/GCC/ARM_CM7/r0p1/*.c
-    autogen_STM32/startup_stm32h723xx.s
+    autogen_STM32/Core/Startup/startup_stm32h723zgtx.s
+    autogen_STM32/Drivers/BSP/STM32H7xx_Nucleo/*.c
 
     app/*.c
     app/*.cpp
@@ -39,21 +40,25 @@ file(GLOB_RECURSE SOURCES
     utils/*.cpp
 )
 
-# Include directories
-include_directories(
+# Build target
+add_executable(${PROJECT_NAME}.elf ${SOURCES})
+
+target_include_directories(${PROJECT_NAME}.elf PRIVATE
+
+    ${CMAKE_SOURCE_DIR} 
     autogen_STM32/Core/Inc
     autogen_STM32/Drivers/STM32H7xx_HAL_Driver/Inc
     autogen_STM32/Drivers/CMSIS/Device/ST/STM32H7xx/Include
     autogen_STM32/Drivers/CMSIS/Include
+    autogen_STM32/Drivers/BSP/STM32H7xx_Nucleo/
+
     autogen_STM32/Middlewares/Third_Party/FreeRTOS/Source/include
-    autogen_STM32/Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2
     autogen_STM32/Middlewares/Third_Party/FreeRTOS/Source/portable/GCC/ARM_CM7/r0p1
+    autogen_STM32/Middlewares/Third_Party/FreeRTOS/Source/portable/GCC/ARM_CM4F
+    autogen_STM32/Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2
 
     app
     os
     drivers
     utils
 )
-
-# Build target
-add_executable(${PROJECT_NAME}.elf ${SOURCES})
