@@ -24,7 +24,6 @@ static inline uint32_t u32_le(const uint8_t* p) {
 }
 
 static inline float q_to_float(int16_t raw, int q) {
-    // raw * 2^{-q}
     return static_cast<float>(raw) * std::ldexp(1.0f, -q);
 }
 
@@ -32,20 +31,18 @@ static inline float q_to_float(int16_t raw, int q) {
 
 template <drivers::spi::TransferDev Dev, BNO085_IrqSource Irq>
 bool BNO085<Dev, Irq>::initialize(const BNO085_ReportConfig& cfg) {
-    // Sensible defaults per SH-2 input report descriptions:
-    // - Rotation Vector Q point is 14 (SH-2 ref, Rotation Vector 0x05 input report).
     rot_qpoint_ = 14;
 
-    irq_latched_ = false;
     seq_cmd_     = 0;
     seq_reports_ = 0;
 
     cache_ = {};
 
-    // Give the hub a moment after boot / reset line sequencing external to this driver.
+    // Ensure latch is cleared at init.
+    irq_.clear_latch();
+
     spi_.delay_ms(10);
 
-    // Drain any pending packets so init starts from a clean state.
     drain_all_available_();
 
     if (!verify_product_id_()) {
@@ -56,11 +53,8 @@ bool BNO085<Dev, Irq>::initialize(const BNO085_ReportConfig& cfg) {
         return false;
     }
 
-    // fetch Q point from sensor metadata (FRS record).
-    // If it fails, we keep the SH-2 documented default (14).
     (void)fetch_rotation_qpoint_();
 
-    // Drain any configuration acks / initial reports.
     drain_all_available_();
 
     return true;
@@ -68,14 +62,14 @@ bool BNO085<Dev, Irq>::initialize(const BNO085_ReportConfig& cfg) {
 
 template <drivers::spi::TransferDev Dev, BNO085_IrqSource Irq>
 bool BNO085<Dev, Irq>::service() {
-    const bool should_service = irq_latched_ || irq_.data_ready();
-    if (!should_service) {
+    // Only service when IRQ indicates a latched/ready condition.
+    if (!irq_.data_ready()) {
         return false;
     }
 
-    irq_latched_ = false;
+    // Clear latch immediately to coalesce multiple edges while we drain.
+    irq_.clear_latch();
 
-    // Drain as much as possible right now.
     const bool before_quat   = cache_.quat_updated;
     const bool before_accel  = cache_.accel_updated;
     const bool before_gyro   = cache_.gyro_updated;
@@ -164,15 +158,13 @@ bool BNO085<Dev, Irq>::drain_all_available_() {
 
 template <drivers::spi::TransferDev Dev, BNO085_IrqSource Irq>
 bool BNO085<Dev, Irq>::read_one_packet_() {
-    // First read: 4-byte peek to learn the packet length/channel.
     ShtpHeader hdr{};
     if (!read_header_(hdr)) {
-        return false; // no packet available
+        return false;
     }
 
-    // SHTP length includes the 4-byte header.
     if (hdr.length < 4) {
-        return false; // malformed/empty
+        return false;
     }
 
     const std::size_t total_len   = static_cast<std::size_t>(hdr.length);
@@ -182,8 +174,6 @@ bool BNO085<Dev, Irq>::read_one_packet_() {
         return false;
     }
 
-    // If payload won't fit, we still need to drain the repeated read (total_len bytes)
-    // so the device can advance. Do it in chunks using the member buffer (no stack).
     if (payload_len > kMaxPacket) {
         std::size_t remaining = total_len;
         while (remaining > 0) {
@@ -193,28 +183,22 @@ bool BNO085<Dev, Irq>::read_one_packet_() {
             }
             remaining -= chunk;
         }
-        return true; // drained (dropped)
+        return true;
     }
 
-    // Second read (Option B): repeat the read for total_len bytes (header+payload).
-    // Store directly into the member buffer.
     if (!read_payload_(rx_buf_, total_len)) {
         return false;
     }
 
-    // Validate the repeated header matches the peek header (helps catch desync).
     const uint16_t raw_len2 = static_cast<uint16_t>(rx_buf_[0]) |
                               (static_cast<uint16_t>(rx_buf_[1]) << 8);
     const uint16_t len2 = static_cast<uint16_t>(raw_len2 & 0x7FFF);
     const uint8_t  ch2  = rx_buf_[2];
-    // rx_buf_[3] is seq; not required to match peek for correctness here.
 
     if (len2 != hdr.length || ch2 != hdr.channel) {
-        // Desync or unexpected behavior; drop this read.
         return true;
     }
 
-    // Parse payload (starts at +4). Note: we pass the payload length.
     (void)parse_packet_(payload_buf_(), payload_len, hdr.channel);
     return true;
 }
@@ -222,12 +206,11 @@ bool BNO085<Dev, Irq>::read_one_packet_() {
 template <drivers::spi::TransferDev Dev, BNO085_IrqSource Irq>
 bool BNO085<Dev, Irq>::read_header_(ShtpHeader& hdr) {
     uint8_t rx[4]{};
-    const uint8_t* tx = nullptr; // send 0x00 clocks
+    const uint8_t* tx = nullptr;
     if (!spi_.transfer(tx, rx, 4)) {
         return false;
     }
 
-    // SHTP length is little-endian; bit15 is continuation flag -> mask to 15 bits.
     const uint16_t raw_len = static_cast<uint16_t>(rx[0]) | (static_cast<uint16_t>(rx[1]) << 8);
     const uint16_t len     = static_cast<uint16_t>(raw_len & 0x7FFF);
 
@@ -235,13 +218,12 @@ bool BNO085<Dev, Irq>::read_header_(ShtpHeader& hdr) {
     hdr.channel = rx[2];
     hdr.seq     = rx[3];
 
-    // If length is 0, no packet available.
     return (hdr.length != 0);
 }
 
 template <drivers::spi::TransferDev Dev, BNO085_IrqSource Irq>
 bool BNO085<Dev, Irq>::read_payload_(uint8_t* dst, std::size_t n) {
-    const uint8_t* tx = nullptr; // dummy clocks
+    const uint8_t* tx = nullptr;
     return spi_.transfer(tx, dst, n);
 }
 
@@ -257,7 +239,6 @@ bool BNO085<Dev, Irq>::write_packet_(uint8_t channel, const uint8_t* payload, st
     } else if (channel == kShtpChannel_InputReports || channel == kShtpChannel_WakeReports) {
         seq = seq_reports_++;
     } else {
-        // Still send, but track independently if you add more channels later.
         seq = 0;
     }
 
@@ -265,7 +246,7 @@ bool BNO085<Dev, Irq>::write_packet_(uint8_t channel, const uint8_t* payload, st
 
     uint8_t txbuf[4 + kMaxPacket]{};
     txbuf[0] = static_cast<uint8_t>(total_len & 0xFF);
-    txbuf[1] = static_cast<uint8_t>((total_len >> 8) & 0x7F); // continuation bit cleared
+    txbuf[1] = static_cast<uint8_t>((total_len >> 8) & 0x7F);
     txbuf[2] = channel;
     txbuf[3] = seq;
 

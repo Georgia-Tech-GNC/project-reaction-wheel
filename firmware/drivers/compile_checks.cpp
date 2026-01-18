@@ -17,12 +17,10 @@ struct DummySpiDev {
     void delay_ms(uint32_t ms) { (void)ms; }
 };
 
-// Satisfy whatever your BNO085_IrqSource concept requires.
-// Keep this aligned with BNO085.hpp.
 struct DummyIrq {
-    void clear_latched() {}
-    bool data_ready() const { return false; }
-    void latch() {}
+    bool data_ready() { return false; }
+    void latch_from_isr() {}
+    void clear_latch() {}
 };
 
 static void bno085_compile_smoke_test() {
