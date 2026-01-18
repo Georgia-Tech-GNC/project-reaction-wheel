@@ -1,6 +1,18 @@
 #pragma once
 
-#include <cmath>    // ldexpf, NAN
+#include <cmath> // ldexpf, NAN
+
+#include "drivers/spi_reg_ops.hpp" // read_reg/write_reg/read_regs
+
+// BMP390 policy:
+// - command byte: bit7=1 for read, bit7=0 for write
+// - register address uses 7 bits
+// - reads require 1 dummy byte before data
+struct Bmp390RegPolicy {
+    static inline constexpr uint8_t     kReadMask   = 0x80;
+    static inline constexpr uint8_t     kAddrMask   = 0x7F;
+    static inline constexpr std::size_t kDummyBytes = 1;
+};
 
 namespace bmp390_detail {
     inline constexpr uint8_t REG_CHIP_ID   = 0x00;
@@ -29,24 +41,30 @@ namespace bmp390_detail {
     inline constexpr uint8_t STATUS_DRDY_TEMP  = static_cast<uint8_t>(1u << 6);
 } // namespace bmp390_detail
 
-template <SpiDev Dev>
+template <drivers::spi::TransferDev Dev>
 BMP390<Dev>::BMP390(Dev& dev) : spi(dev) {}
 
-template <SpiDev Dev>
+template <drivers::spi::TransferDev Dev>
 bool BMP390<Dev>::initialize(BMP390_OVERSAMPLING oversampling_temp,
                              BMP390_OVERSAMPLING oversampling_press,
                              BMP390_IIR_COEFFICIENTS iir_coeff,
                              BMP390_ODR odr) {
     using namespace bmp390_detail;
+    using Policy = Bmp390RegPolicy;
 
-    spi.write_reg(REG_CMD, CMD_SOFTRESET);
+    if (!drivers::spi::write_reg<Dev, Policy>(spi, REG_CMD, CMD_SOFTRESET)) {
+        return false;
+    }
 
     spi.delay_ms(2);
 
     constexpr int MAX_TRIES = 20;
     bool ready = false;
     for (int i = 0; i < MAX_TRIES; ++i) {
-        uint8_t status = spi.read_reg(REG_STATUS);
+        uint8_t status = 0;
+        if (!drivers::spi::read_reg<Dev, Policy>(spi, REG_STATUS, status)) {
+            return false;
+        }
         if ((status & STATUS_CMD_RDY) != 0) {
             ready = true;
             break;
@@ -57,38 +75,53 @@ bool BMP390<Dev>::initialize(BMP390_OVERSAMPLING oversampling_temp,
         return false;
     }
 
-    const uint8_t chipID = spi.read_reg(REG_CHIP_ID);
+    uint8_t chipID = 0;
+    if (!drivers::spi::read_reg<Dev, Policy>(spi, REG_CHIP_ID, chipID)) {
+        return false;
+    }
     if (chipID != CHIP_ID_VALUE) {
         return false;
     }
 
     // Enable sensors in sleep mode for configuration
-    spi.write_reg(REG_PWR_CTRL, static_cast<uint8_t>(PRESS_EN | TEMP_EN | MODE_SLEEP));
+    if (!drivers::spi::write_reg<Dev, Policy>(
+            spi, REG_PWR_CTRL, static_cast<uint8_t>(PRESS_EN | TEMP_EN | MODE_SLEEP))) {
+        return false;
+    }
 
     const uint8_t osr =
         static_cast<uint8_t>((static_cast<uint8_t>(oversampling_temp) << 3) |
                              static_cast<uint8_t>(oversampling_press));
-    spi.write_reg(REG_OSR, osr);
+    if (!drivers::spi::write_reg<Dev, Policy>(spi, REG_OSR, osr)) {
+        return false;
+    }
 
     const uint8_t cfg = static_cast<uint8_t>(static_cast<uint8_t>(iir_coeff) << 1);
-    spi.write_reg(REG_CONFIG, cfg);
+    if (!drivers::spi::write_reg<Dev, Policy>(spi, REG_CONFIG, cfg)) {
+        return false;
+    }
 
-    spi.write_reg(REG_ODR, static_cast<uint8_t>(odr));
+    if (!drivers::spi::write_reg<Dev, Policy>(spi, REG_ODR, static_cast<uint8_t>(odr))) {
+        return false;
+    }
 
     uint8_t calibData[CALIB_DATA_LEN]{};
-    if (!spi.read_regs(REG_CALIB_START, calibData, CALIB_DATA_LEN)) {
+    if (!drivers::spi::read_regs<Dev, Policy>(spi, REG_CALIB_START, calibData, CALIB_DATA_LEN)) {
         return false;
     }
     parseCalibrationData(calibData);
     correctCalibrationData();
 
     // Switch to normal mode
-    spi.write_reg(REG_PWR_CTRL, static_cast<uint8_t>(PRESS_EN | TEMP_EN | MODE_NORMAL));
+    if (!drivers::spi::write_reg<Dev, Policy>(
+            spi, REG_PWR_CTRL, static_cast<uint8_t>(PRESS_EN | TEMP_EN | MODE_NORMAL))) {
+        return false;
+    }
 
     return true;
 }
 
-template <SpiDev Dev>
+template <drivers::spi::TransferDev Dev>
 void BMP390<Dev>::parseCalibrationData(uint8_t* data) {
     raw_calib.T1  = static_cast<uint16_t>((static_cast<uint16_t>(data[1]) << 8) | data[0]);
     raw_calib.T2  = static_cast<uint16_t>((static_cast<uint16_t>(data[3]) << 8) | data[2]);
@@ -109,7 +142,7 @@ void BMP390<Dev>::parseCalibrationData(uint8_t* data) {
     raw_calib.P11 = static_cast<int8_t>(data[20]);
 }
 
-template <SpiDev Dev>
+template <drivers::spi::TransferDev Dev>
 void BMP390<Dev>::correctCalibrationData() {
     calib.T1  = ldexpf(static_cast<float>(raw_calib.T1), 8);
     calib.T2  = ldexpf(static_cast<float>(raw_calib.T2), -30);
@@ -130,11 +163,15 @@ void BMP390<Dev>::correctCalibrationData() {
     calib.P11 = ldexpf(static_cast<float>(raw_calib.P11), -65);
 }
 
-template <SpiDev Dev>
+template <drivers::spi::TransferDev Dev>
 bool BMP390<Dev>::readAll() {
     using namespace bmp390_detail;
+    using Policy = Bmp390RegPolicy;
 
-    const uint8_t status = spi.read_reg(REG_STATUS);
+    uint8_t status = 0;
+    if (!drivers::spi::read_reg<Dev, Policy>(spi, REG_STATUS, status)) {
+        return false;
+    }
 
     const bool press_ready = (status & STATUS_DRDY_PRESS) != 0;
     const bool temp_ready  = (status & STATUS_DRDY_TEMP)  != 0;
@@ -143,7 +180,7 @@ bool BMP390<Dev>::readAll() {
     }
 
     uint8_t rawData[6]{};
-    if (!spi.read_regs(REG_DATA_P_XLSB, rawData, 6)) {
+    if (!drivers::spi::read_regs<Dev, Policy>(spi, REG_DATA_P_XLSB, rawData, 6)) {
         return false;
     }
 
@@ -161,7 +198,7 @@ bool BMP390<Dev>::readAll() {
     return true;
 }
 
-template <SpiDev Dev>
+template <drivers::spi::TransferDev Dev>
 float BMP390<Dev>::compensateTemperature(int32_t raw_temp_in) {
     const float partial_data1 = static_cast<float>(raw_temp_in) - calib.T1;
     const float partial_data2 = calib.T2 * partial_data1;
@@ -169,7 +206,7 @@ float BMP390<Dev>::compensateTemperature(int32_t raw_temp_in) {
     return t_lin;
 }
 
-template <SpiDev Dev>
+template <drivers::spi::TransferDev Dev>
 float BMP390<Dev>::compensatePressure(int32_t raw_press_in) {
     float partial_data1 = calib.P6 * t_lin;
     float partial_data2 = calib.P7 * (t_lin * t_lin);
@@ -192,7 +229,7 @@ float BMP390<Dev>::compensatePressure(int32_t raw_press_in) {
     return partial_out1 + partial_out2 + partial_data4;
 }
 
-template <SpiDev Dev>
+template <drivers::spi::TransferDev Dev>
 float BMP390<Dev>::readPressure() {
     if (!readAll()) {
         return NAN;
@@ -200,7 +237,7 @@ float BMP390<Dev>::readPressure() {
     return pressure;
 }
 
-template <SpiDev Dev>
+template <drivers::spi::TransferDev Dev>
 float BMP390<Dev>::readTemperature() {
     if (!readAll()) {
         return NAN;

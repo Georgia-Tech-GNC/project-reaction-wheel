@@ -2,7 +2,8 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <concepts>
+
+#include "drivers/spi_concepts.hpp" // drivers::spi::TransferDev
 
 // --------------
 // RELEVANT ENUMS
@@ -50,28 +51,11 @@ enum class BMP390_ODR : uint8_t {
 };
 
 
-// -------------------
-// SPI DEVICE CONTRACT
-// -------------------
-
-template <class T>
-concept SpiDev = requires(T dev, uint8_t reg, uint8_t val, uint8_t* buf, std::size_t len, uint32_t ms) {
-    
-    // register API
-    { dev.write_reg(reg, val) } -> std::same_as<bool>;
-    { dev.read_reg(reg) } -> std::same_as<uint8_t>;
-    { dev.read_regs(reg, buf, len) } -> std::same_as<bool>;
-
-    // Timing delay used during reset/polling
-    { dev.delay_ms(ms) } -> std::same_as<void>;
-};
-
-
 // -------------
 // BMP390 Driver
 // -------------
 
-template <SpiDev Dev>
+template <drivers::spi::TransferDev Dev>
 class BMP390 {
 public:
     explicit BMP390(Dev& dev);
