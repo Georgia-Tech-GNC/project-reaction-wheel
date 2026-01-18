@@ -18,8 +18,14 @@ class Dev {
     }
 };
 
+struct Irq {
+    constexpr bool data_ready() const { return false; }
+    constexpr void latch_from_isr() {}
+    constexpr void clear_latch() {}
+};
+
 Dev dev;
-drivers::BNO085<Dev> imu(dev);
+drivers::BNO085<Dev, Irq> imu(dev);
 
 static void imuTask(void* pvParameters) {
   ImuTaskParams* params = static_cast<ImuTaskParams*>(pvParameters);
@@ -38,13 +44,13 @@ static void imuTask(void* pvParameters) {
     drivers::BNO085_Vec3 gyroOut;
     imu.readGyro(gyroOut);
 
-    drivers::BNO085_Vec3 eulerOut;
+    drivers::BNO085_EulerDeg eulerOut;
     imu.readEulerDeg(eulerOut);
 
     xSemaphoreTake(rocketStateMutex, mutexTimeout);
 
     rocketState->rollRate = gyroOut.z;
-    rocketState->rollAngle = eulerOut.z;
+    rocketState->rollAngle = eulerOut.roll;
 
     xSemaphoreGive(rocketStateMutex);
 
