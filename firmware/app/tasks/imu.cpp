@@ -38,11 +38,15 @@ static void imuTask(void* pvParameters) {
     drivers::BNO085_Vec3 gyroOut;
     imu.readGyro(gyroOut);
 
+    drivers::BNO085_Vec3 eulerOut;
+    imu.readEulerDeg(eulerOut);
+
     // TODO: angular position via quaternion/euler deg
 
     xSemaphoreTake(rocketStateMutex, mutexTimeout);
 
     rocketState->rollRate = gyroOut.z;
+    rocketState->rollAngle = eulerOut.z;
 
     xSemaphoreGive(rocketStateMutex);
 
