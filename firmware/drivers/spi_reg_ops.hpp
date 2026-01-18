@@ -16,10 +16,12 @@ concept RegPolicy =
         Policy::kReadMask;
         Policy::kAddrMask;
         Policy::kDummyBytes;
+        Policy::kMaxBurst;
     } &&
     std::convertible_to<decltype(Policy::kReadMask), uint8_t> &&
     std::convertible_to<decltype(Policy::kAddrMask), uint8_t> &&
-    std::convertible_to<decltype(Policy::kDummyBytes), std::size_t>;
+    std::convertible_to<decltype(Policy::kDummyBytes), std::size_t> &&
+    std::convertible_to<decltype(Policy::kMaxBurst), std::size_t>;
 
     
 template <TransferDev Dev, RegPolicy Policy>
@@ -65,7 +67,7 @@ inline bool read_regs(Dev& dev, uint8_t start_reg, uint8_t* buf, std::size_t len
 
     static_assert(Policy::kDummyBytes <= 1, "read_regs only supports up to 1 dummy byte");
 
-    static inline constexpr std::size_t kMaxBurst = 32;
+    static constexpr std::size_t kMaxBurst = static_cast<std::size_t>(Policy::kMaxBurst);
     if (len > kMaxBurst) return false;
 
     constexpr std::size_t kMaxDummy = 1;

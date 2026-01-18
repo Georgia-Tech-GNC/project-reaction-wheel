@@ -5,6 +5,8 @@
 
 #include "drivers/spi_concepts.hpp" // drivers::spi::TransferDev
 
+namespace drivers {
+
 // --------------
 // RELEVANT ENUMS
 // --------------
@@ -118,5 +120,7 @@ private:
     float compensateTemperature(int32_t raw_temp);
     float compensatePressure(int32_t raw_press);
 };
+
+} // namespace drivers
 
 #include "BMP390.tpp"

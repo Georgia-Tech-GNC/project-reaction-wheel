@@ -3,6 +3,11 @@ cmake_minimum_required(VERSION 3.15)
 # Project
 project(reaction_wheel_fw C CXX ASM)
 
+# Require C++20 (for concepts/requires)
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
 # Target MCU
 set(MCU cortex-m7)
 
@@ -11,7 +16,7 @@ set(CPU_FLAGS "-mcpu=${MCU} -mthumb -mfpu=fpv5-d16 -mfloat-abi=hard")
 set(C_DEFS "-DUSE_HAL_DRIVER -DSTM32H723xx")
 
 set(CMAKE_C_FLAGS "${CPU_FLAGS} ${C_DEFS} -Wall -Wextra -O0 -g3")
-set(CMAKE_CXX_FLAGS "${CMAKE_C_FLAGS}")
+set(CMAKE_CXX_FLAGS "${CPU_FLAGS} ${C_DEFS} -Wall -Wextra -O0 -g3")
 set(CMAKE_ASM_FLAGS "${CPU_FLAGS} ${C_DEFS}")
 
 # Linker script
@@ -64,4 +69,8 @@ target_include_directories(${PROJECT_NAME}.elf PRIVATE
     os
     drivers
     utils
+)
+
+target_sources(reaction_wheel_fw.elf PRIVATE
+    drivers/compile_checks.cpp
 )

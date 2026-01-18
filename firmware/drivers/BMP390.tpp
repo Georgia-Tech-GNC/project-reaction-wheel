@@ -4,6 +4,8 @@
 
 #include "drivers/spi_reg_ops.hpp" // read_reg/write_reg/read_regs
 
+namespace drivers {
+
 // BMP390 policy:
 // - command byte: bit7=1 for read, bit7=0 for write
 // - register address uses 7 bits
@@ -12,6 +14,7 @@ struct Bmp390RegPolicy {
     static inline constexpr uint8_t     kReadMask   = 0x80;
     static inline constexpr uint8_t     kAddrMask   = 0x7F;
     static inline constexpr std::size_t kDummyBytes = 1;
+    static inline constexpr std::size_t kMaxBurst   = 32;
 };
 
 namespace bmp390_detail {
@@ -244,3 +247,5 @@ float BMP390<Dev>::readTemperature() {
     }
     return temperature;
 }
+
+} // namespace drivers
