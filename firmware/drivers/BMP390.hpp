@@ -67,12 +67,17 @@ public:
                     BMP390_IIR_COEFFICIENTS iir_coeff,
                     BMP390_ODR odr);
 
-    bool  readAll();
-    float readPressure();
-    float readTemperature();
+    bool sample(); // does SPI + updates cache
+    bool read(float& pressure_pa_out, float& temperature_c_out); // convenience, still I/O
+
+    float pressure_pa() const;
+    float temperature_c() const;
+
+    bool has_sample() const;
 
 private:
     Dev& spi;
+    bool has_sample_;
 
     struct {
         uint16_t T1;
