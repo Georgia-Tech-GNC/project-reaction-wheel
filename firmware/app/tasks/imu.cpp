@@ -1,35 +1,62 @@
 #include "tasks.hpp"
 #include "utils/time.hpp"
 #include <cstdio>
-
-constexpr TickType_t period = frequencyToTickPeriod(100);
-
-static void imuTask(void* pvParameters) {
-  auto supervisorHandle = static_cast<TaskHandle_t>(pvParameters);
-  TickType_t lastWakeTime = xTaskGetTickCount();
-
-  float rollRate = 1.0f;
-
-  while (true) {
-    std::printf("Roll rate: %.2f\n", rollRate);
-    rollRate += 0.01f;
-
-    // Heartbeat pulse: set IMU bit in supervisor's notification value.
-    xTaskNotify(supervisorHandle, SUPERVISOR_NOTIFY_IMU_BIT, eSetBits);
-
-    vTaskDelayUntil(&lastWakeTime, period);
-  }
-}
+#include "drivers/BNO085.hpp"
 
 constexpr uint32_t stackSize = 1024;
 constexpr UBaseType_t priority = 2;
+constexpr TickType_t mutexTimeout = 25;
 
-void createImuTask(TaskHandle_t supervisorHandle) {
+class Dev {
+  public:
+    bool transfer(const uint8_t* tx, uint8_t* rx,std::size_t len) {
+      return true;
+    }
+
+    void delay_ms(uint32_t ms) {
+
+    }
+};
+
+Dev dev;
+drivers::BNO085<Dev> imu(dev);
+
+static void imuTask(void* pvParameters) {
+  ImuTaskParams* params = static_cast<ImuTaskParams*>(pvParameters);
+
+  auto supervisorHandle = params->supervisorHandle;
+  auto rocketStateMutex = params->rocketStateMutex;
+  auto rocketState = params->rocketState;
+
+  while (true) {
+    // Wait for notification
+    ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+
+    imu.service();
+
+    // Read Z gyro as angular velocity (rad/s)
+    drivers::BNO085_Vec3 gyroOut;
+    imu.readGyro(gyroOut);
+
+    // TODO: angular position via quaternion/euler deg
+
+    xSemaphoreTake(rocketStateMutex, mutexTimeout);
+
+    rocketState->rollRate = gyroOut.z;
+
+    xSemaphoreGive(rocketStateMutex);
+
+    // Heartbeat pulse: set IMU bit in supervisor's notification value.
+    xTaskNotify(supervisorHandle, SUPERVISOR_NOTIFY_IMU_BIT, eSetBits);
+  }
+}
+
+void createImuTask(ImuTaskParams params) {
   xTaskCreate(
     imuTask,
     "imu",
     stackSize,
-    static_cast<void*>(supervisorHandle),
+    static_cast<void*>(&params),
     priority,
     nullptr
   );
