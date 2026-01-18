@@ -41,6 +41,7 @@ file(GLOB SOURCES
 
     app/*.c
     app/*.cpp
+    app/tasks/*.cpp
     os/*.c
     os/*.cpp
     drivers/*.c
