@@ -22,11 +22,15 @@ set(CMAKE_EXE_LINKER_FLAGS
 )
 
 # Gather sources
-file(GLOB_RECURSE SOURCES
+file(GLOB SOURCES
     autogen_STM32/Core/Src/*.c
     autogen_STM32/Drivers/STM32H7xx_HAL_Driver/Src/*.c
     autogen_STM32/Middlewares/Third_Party/FreeRTOS/Source/*.c
-    autogen_STM32/Middlewares/Third_Party/FreeRTOS/Source/portable/GCC/ARM_CM7/r0p1/*.c
+
+    autogen_STM32/Middlewares/Third_Party/FreeRTOS/Source/portable/MemMang/heap_1.c
+    autogen_STM32/Middlewares/Third_Party/FreeRTOS/Source/portable/GCC/ARM_CM7/r0p1/port.c
+    autogen_STM32/Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2/cmsis_os2.c
+
     autogen_STM32/Core/Startup/startup_stm32h723zgtx.s
     autogen_STM32/Drivers/BSP/STM32H7xx_Nucleo/*.c
 
@@ -54,7 +58,6 @@ target_include_directories(${PROJECT_NAME}.elf PRIVATE
 
     autogen_STM32/Middlewares/Third_Party/FreeRTOS/Source/include
     autogen_STM32/Middlewares/Third_Party/FreeRTOS/Source/portable/GCC/ARM_CM7/r0p1
-    autogen_STM32/Middlewares/Third_Party/FreeRTOS/Source/portable/GCC/ARM_CM4F
     autogen_STM32/Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2
 
     app
