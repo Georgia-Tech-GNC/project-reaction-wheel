@@ -17,18 +17,11 @@ struct DummySpiDev {
     void delay_ms(uint32_t ms) { (void)ms; }
 };
 
-struct DummyIrq {
-    bool data_ready() { return false; }
-    void latch_from_isr() {}
-    void clear_latch() {}
-};
-
 static void bno085_compile_smoke_test() {
     DummySpiDev dev{};
-    DummyIrq    irq{};
 
     drivers::BNO085_ReportConfig cfg{};
-    drivers::BNO085<DummySpiDev, DummyIrq> imu(dev, irq);
+    drivers::BNO085<DummySpiDev> imu(dev);
 
     (void)imu.initialize(cfg);
     (void)imu.service();

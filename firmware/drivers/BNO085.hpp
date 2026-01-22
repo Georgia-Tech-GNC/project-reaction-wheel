@@ -18,28 +18,6 @@ struct BNO085_EulerDeg { float roll{0}, pitch{0}, yaw{0}; };
 struct BNO085_Vec3 { float x{0}, y{0}, z{0}; };
 
 // --------------------
-// IRQ integration
-// --------------------
-
-// Injected IRQ source contract for ISR-latched designs.
-// - data_ready(): task-side check ("should I service right now?")
-// - latch_from_isr(): ISR-side latch ("an interrupt happened")
-// - clear_latch(): task-side clear after service
-template <class T>
-concept BNO085_IrqSource = requires(T t) {
-    { t.data_ready() } -> std::same_as<bool>;
-    { t.latch_from_isr() } -> std::same_as<void>;
-    { t.clear_latch() } -> std::same_as<void>;
-};
-
-// Default / test IRQ source: never ready, latch does nothing.
-struct BNO085_NoIrq {
-    constexpr bool data_ready() const { return false; }
-    constexpr void latch_from_isr() {}
-    constexpr void clear_latch() {}
-};
-
-// --------------------
 // Configuration
 // --------------------
 
@@ -60,21 +38,16 @@ struct BNO085_ReportConfig {
 // Driver
 // --------------------
 
-template <drivers::spi::TransferDev Dev, BNO085_IrqSource Irq = BNO085_NoIrq>
+template <drivers::spi::TransferDev Dev>
 class BNO085 {
 public:
-    explicit BNO085(Dev& dev, Irq irq = {}) : spi_(dev), irq_(irq) {}
+    explicit BNO085(Dev& dev) : spi_(dev) {}
 
     bool initialize(const BNO085_ReportConfig& cfg);
 
-    // Task-side entry:
-    // - If IRQ indicates data ready, drain packets.
+    // Task-side entry: drain all available packets.
+    // Returns true if any new cached sensor value was produced.
     bool service();
-
-    // ISR-side helper: EXTI callback can call this.
-    inline void notify_from_isr() { irq_.latch_from_isr(); }
-
-    inline bool data_ready() { return irq_.data_ready(); } // non-const: Irq may clear-on-read
 
     bool readQuaternion(BNO085_Quat& out);
     bool readEulerDeg(BNO085_EulerDeg& out);
@@ -180,7 +153,6 @@ private:
     // State
     // --------------------
     Dev& spi_;
-    Irq  irq_;
 
     uint8_t seq_cmd_{0};
     uint8_t seq_reports_{0};
