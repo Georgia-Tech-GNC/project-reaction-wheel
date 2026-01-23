@@ -6,6 +6,7 @@
 constexpr uint32_t stackSize = 1024;
 constexpr UBaseType_t priority = 2;
 constexpr TickType_t mutexTimeout = 25;
+constexpr uint16_t imuIntPin = 1;
 
 TaskHandle_t imuTaskHandle;
 
@@ -22,6 +23,15 @@ class Dev {
 
 Dev dev;
 drivers::BNO085<Dev> imu(dev);
+
+static void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin) {
+  if (GPIO_Pin != imuIntPin)
+    return;
+
+  BaseType_t hpw = pdFALSE;
+  vTaskNotifyGiveFromISR(imuTaskHandle, &hpw);
+  portYIELD_FROM_ISR(hpw);
+}
 
 static void imuTask(void* pvParameters) {
   ImuTaskParams* params = static_cast<ImuTaskParams*>(pvParameters);
