@@ -66,6 +66,10 @@ static void imuTask(void* pvParameters) {
 }
 
 void createImuTask(ImuTaskParams params) {
+  imu.initialize({
+    100
+  });
+
   xTaskCreate(
     imuTask,
     "imu",
