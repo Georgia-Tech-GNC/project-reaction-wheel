@@ -29,17 +29,14 @@ static inline float q_to_float(int16_t raw, int q) {
 
 } // namespace detail
 
-template <drivers::spi::TransferDev Dev, BNO085_IrqSource Irq>
-bool BNO085<Dev, Irq>::initialize(const BNO085_ReportConfig& cfg) {
+template <drivers::spi::TransferDev Dev>
+bool BNO085<Dev>::initialize(const BNO085_ReportConfig& cfg) {
     rot_qpoint_ = 14;
 
     seq_cmd_     = 0;
     seq_reports_ = 0;
 
     cache_ = {};
-
-    // Ensure latch is cleared at init.
-    irq_.clear_latch();
 
     spi_.delay_ms(10);
 
@@ -60,16 +57,8 @@ bool BNO085<Dev, Irq>::initialize(const BNO085_ReportConfig& cfg) {
     return true;
 }
 
-template <drivers::spi::TransferDev Dev, BNO085_IrqSource Irq>
-bool BNO085<Dev, Irq>::service() {
-    // Only service when IRQ indicates a latched/ready condition.
-    if (!irq_.data_ready()) {
-        return false;
-    }
-
-    // Clear latch immediately to coalesce multiple edges while we drain.
-    irq_.clear_latch();
-
+template <drivers::spi::TransferDev Dev>
+bool BNO085<Dev>::service() {
     const bool before_quat   = cache_.quat_updated;
     const bool before_accel  = cache_.accel_updated;
     const bool before_gyro   = cache_.gyro_updated;
@@ -77,7 +66,8 @@ bool BNO085<Dev, Irq>::service() {
     const bool before_lin    = cache_.lin_accel_updated;
     const bool before_grav   = cache_.gravity_updated;
 
-    (void)drain_all_available_();
+    const bool any = drain_all_available_();
+    if (!any) return false;
 
     return (cache_.quat_updated  && !before_quat)  ||
            (cache_.accel_updated && !before_accel) ||
@@ -87,56 +77,56 @@ bool BNO085<Dev, Irq>::service() {
            (cache_.gravity_updated && !before_grav);
 }
 
-template <drivers::spi::TransferDev Dev, BNO085_IrqSource Irq>
-bool BNO085<Dev, Irq>::readQuaternion(BNO085_Quat& out) {
+template <drivers::spi::TransferDev Dev>
+bool BNO085<Dev>::readQuaternion(BNO085_Quat& out) {
     out = cache_.quat;
     const bool updated = cache_.quat_updated;
     cache_.quat_updated = false;
     return updated;
 }
 
-template <drivers::spi::TransferDev Dev, BNO085_IrqSource Irq>
-bool BNO085<Dev, Irq>::readEulerDeg(BNO085_EulerDeg& out) {
+template <drivers::spi::TransferDev Dev>
+bool BNO085<Dev>::readEulerDeg(BNO085_EulerDeg& out) {
     out = quat_to_euler_deg_(cache_.quat);
     const bool updated = cache_.quat_updated;
     cache_.quat_updated = false;
     return updated;
 }
 
-template <drivers::spi::TransferDev Dev, BNO085_IrqSource Irq>
-bool BNO085<Dev, Irq>::readAccel(BNO085_Vec3& out) {
+template <drivers::spi::TransferDev Dev>
+bool BNO085<Dev>::readAccel(BNO085_Vec3& out) {
     out = cache_.accel;
     const bool updated = cache_.accel_updated;
     cache_.accel_updated = false;
     return updated;
 }
 
-template <drivers::spi::TransferDev Dev, BNO085_IrqSource Irq>
-bool BNO085<Dev, Irq>::readGyro(BNO085_Vec3& out) {
+template <drivers::spi::TransferDev Dev>
+bool BNO085<Dev>::readGyro(BNO085_Vec3& out) {
     out = cache_.gyro;
     const bool updated = cache_.gyro_updated;
     cache_.gyro_updated = false;
     return updated;
 }
 
-template <drivers::spi::TransferDev Dev, BNO085_IrqSource Irq>
-bool BNO085<Dev, Irq>::readMag(BNO085_Vec3& out) {
+template <drivers::spi::TransferDev Dev>
+bool BNO085<Dev>::readMag(BNO085_Vec3& out) {
     out = cache_.mag;
     const bool updated = cache_.mag_updated;
     cache_.mag_updated = false;
     return updated;
 }
 
-template <drivers::spi::TransferDev Dev, BNO085_IrqSource Irq>
-bool BNO085<Dev, Irq>::readLinearAccel(BNO085_Vec3& out) {
+template <drivers::spi::TransferDev Dev>
+bool BNO085<Dev>::readLinearAccel(BNO085_Vec3& out) {
     out = cache_.lin_accel;
     const bool updated = cache_.lin_accel_updated;
     cache_.lin_accel_updated = false;
     return updated;
 }
 
-template <drivers::spi::TransferDev Dev, BNO085_IrqSource Irq>
-bool BNO085<Dev, Irq>::readGravity(BNO085_Vec3& out) {
+template <drivers::spi::TransferDev Dev>
+bool BNO085<Dev>::readGravity(BNO085_Vec3& out) {
     out = cache_.gravity;
     const bool updated = cache_.gravity_updated;
     cache_.gravity_updated = false;
@@ -147,8 +137,8 @@ bool BNO085<Dev, Irq>::readGravity(BNO085_Vec3& out) {
 // Internal helpers
 // --------------------
 
-template <drivers::spi::TransferDev Dev, BNO085_IrqSource Irq>
-bool BNO085<Dev, Irq>::drain_all_available_() {
+template <drivers::spi::TransferDev Dev>
+bool BNO085<Dev>::drain_all_available_() {
     bool any = false;
     while (read_one_packet_()) {
         any = true;
@@ -156,8 +146,8 @@ bool BNO085<Dev, Irq>::drain_all_available_() {
     return any;
 }
 
-template <drivers::spi::TransferDev Dev, BNO085_IrqSource Irq>
-bool BNO085<Dev, Irq>::read_one_packet_() {
+template <drivers::spi::TransferDev Dev>
+bool BNO085<Dev>::read_one_packet_() {
     ShtpHeader hdr{};
     if (!read_header_(hdr)) {
         return false;
@@ -203,8 +193,8 @@ bool BNO085<Dev, Irq>::read_one_packet_() {
     return true;
 }
 
-template <drivers::spi::TransferDev Dev, BNO085_IrqSource Irq>
-bool BNO085<Dev, Irq>::read_header_(ShtpHeader& hdr) {
+template <drivers::spi::TransferDev Dev>
+bool BNO085<Dev>::read_header_(ShtpHeader& hdr) {
     uint8_t rx[4]{};
     const uint8_t* tx = nullptr;
     if (!spi_.transfer(tx, rx, 4)) {
@@ -221,14 +211,14 @@ bool BNO085<Dev, Irq>::read_header_(ShtpHeader& hdr) {
     return (hdr.length != 0);
 }
 
-template <drivers::spi::TransferDev Dev, BNO085_IrqSource Irq>
-bool BNO085<Dev, Irq>::read_payload_(uint8_t* dst, std::size_t n) {
+template <drivers::spi::TransferDev Dev>
+bool BNO085<Dev>::read_payload_(uint8_t* dst, std::size_t n) {
     const uint8_t* tx = nullptr;
     return spi_.transfer(tx, dst, n);
 }
 
-template <drivers::spi::TransferDev Dev, BNO085_IrqSource Irq>
-bool BNO085<Dev, Irq>::write_packet_(uint8_t channel, const uint8_t* payload, std::size_t n) {
+template <drivers::spi::TransferDev Dev>
+bool BNO085<Dev>::write_packet_(uint8_t channel, const uint8_t* payload, std::size_t n) {
     if (n > kMaxPacket) {
         return false;
     }
@@ -257,8 +247,8 @@ bool BNO085<Dev, Irq>::write_packet_(uint8_t channel, const uint8_t* payload, st
     return spi_.transfer(txbuf, nullptr, 4 + n);
 }
 
-template <drivers::spi::TransferDev Dev, BNO085_IrqSource Irq>
-bool BNO085<Dev, Irq>::verify_product_id_() {
+template <drivers::spi::TransferDev Dev>
+bool BNO085<Dev>::verify_product_id_() {
     // Product ID Request (0xF9): bytes {0xF9, 0x00} in SH-2 ref; remaining bytes not required.
     const uint8_t req[2] = { kSh2_ProductIdRequest, 0x00 };
     if (!write_packet_(kShtpChannel_Sh2Control, req, sizeof(req))) {
@@ -292,8 +282,8 @@ bool BNO085<Dev, Irq>::verify_product_id_() {
     return false;
 }
 
-template <drivers::spi::TransferDev Dev, BNO085_IrqSource Irq>
-bool BNO085<Dev, Irq>::enable_reports_(const BNO085_ReportConfig& cfg) {
+template <drivers::spi::TransferDev Dev>
+bool BNO085<Dev>::enable_reports_(const BNO085_ReportConfig& cfg) {
     const uint32_t interval = cfg.interval_us;
 
     auto send_set_feature = [&](uint8_t feature_report_id) -> bool {
@@ -368,8 +358,8 @@ bool BNO085<Dev, Irq>::enable_reports_(const BNO085_ReportConfig& cfg) {
     return true;
 }
 
-template <drivers::spi::TransferDev Dev, BNO085_IrqSource Irq>
-bool BNO085<Dev, Irq>::fetch_rotation_qpoint_() {
+template <drivers::spi::TransferDev Dev>
+bool BNO085<Dev>::fetch_rotation_qpoint_() {
     // Read sensor metadata record for rotation vector (FRS type 0xE30B).
     // Metadata record format (rev 3/4) contains Q point 1 in word 7 LSB (signed 16-bit).
     //
@@ -459,8 +449,8 @@ bool BNO085<Dev, Irq>::fetch_rotation_qpoint_() {
     return true;
 }
 
-template <drivers::spi::TransferDev Dev, BNO085_IrqSource Irq>
-bool BNO085<Dev, Irq>::parse_packet_(const uint8_t* pkt, std::size_t n, uint8_t channel) {
+template <drivers::spi::TransferDev Dev>
+bool BNO085<Dev>::parse_packet_(const uint8_t* pkt, std::size_t n, uint8_t channel) {
     (void)n;
 
     if (channel == kShtpChannel_InputReports || channel == kShtpChannel_WakeReports) {
@@ -480,8 +470,8 @@ bool BNO085<Dev, Irq>::parse_packet_(const uint8_t* pkt, std::size_t n, uint8_t 
     return false;
 }
 
-template <drivers::spi::TransferDev Dev, BNO085_IrqSource Irq>
-bool BNO085<Dev, Irq>::parse_command_response_(const uint8_t* pkt, std::size_t n) {
+template <drivers::spi::TransferDev Dev>
+bool BNO085<Dev>::parse_command_response_(const uint8_t* pkt, std::size_t n) {
     if (n == 0) return false;
 
     // We currently only "care" that Product ID Response exists for init,
@@ -497,14 +487,14 @@ bool BNO085<Dev, Irq>::parse_command_response_(const uint8_t* pkt, std::size_t n
     return false;
 }
 
-template <drivers::spi::TransferDev Dev, BNO085_IrqSource Irq>
-bool BNO085<Dev, Irq>::parse_frs_response_(const uint8_t* /*pkt*/, std::size_t /*n*/) {
+template <drivers::spi::TransferDev Dev>
+bool BNO085<Dev>::parse_frs_response_(const uint8_t* /*pkt*/, std::size_t /*n*/) {
     // FRS parsing is handled in fetch_rotation_qpoint_() which actively reads the stream.
     return true;
 }
 
-template <drivers::spi::TransferDev Dev, BNO085_IrqSource Irq>
-bool BNO085<Dev, Irq>::parse_sensor_report_(const uint8_t* pkt, std::size_t n) {
+template <drivers::spi::TransferDev Dev>
+bool BNO085<Dev>::parse_sensor_report_(const uint8_t* pkt, std::size_t n) {
     if (n < 4) {
         return false;
     }
@@ -610,8 +600,8 @@ bool BNO085<Dev, Irq>::parse_sensor_report_(const uint8_t* pkt, std::size_t n) {
     }
 }
 
-template <drivers::spi::TransferDev Dev, BNO085_IrqSource Irq>
-BNO085_EulerDeg BNO085<Dev, Irq>::quat_to_euler_deg_(const BNO085_Quat& q) {
+template <drivers::spi::TransferDev Dev>
+BNO085_EulerDeg BNO085<Dev>::quat_to_euler_deg_(const BNO085_Quat& q) {
     // Standard aerospace yaw-pitch-roll (Z-Y-X) derived from unit quaternion.
     // Assumes q is normalized (SH-2 rotation vector is unit quaternion).
     BNO085_EulerDeg e{};

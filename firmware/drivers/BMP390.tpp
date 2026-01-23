@@ -167,7 +167,7 @@ void BMP390<Dev>::correctCalibrationData() {
 }
 
 template <drivers::spi::TransferDev Dev>
-bool BMP390<Dev>::readAll() {
+bool BMP390<Dev>::sample() {
     using namespace bmp390_detail;
     using Policy = Bmp390RegPolicy;
 
@@ -198,6 +198,15 @@ bool BMP390<Dev>::readAll() {
     temperature = compensateTemperature(raw_temp);
     pressure    = compensatePressure(raw_press);
 
+    has_sample_ = true;
+    return true;
+}
+
+template <drivers::spi::TransferDev Dev>
+bool BMP390<Dev>::read(float& p_out, float& t_out) {
+    if (!sample()) return false;
+    p_out = pressure;
+    t_out = temperature;
     return true;
 }
 
@@ -233,19 +242,12 @@ float BMP390<Dev>::compensatePressure(int32_t raw_press_in) {
 }
 
 template <drivers::spi::TransferDev Dev>
-float BMP390<Dev>::readPressure() {
-    if (!readAll()) {
-        return NAN;
-    }
-    return pressure;
-}
+float BMP390<Dev>::pressure_pa() const { return pressure; }
 
 template <drivers::spi::TransferDev Dev>
-float BMP390<Dev>::readTemperature() {
-    if (!readAll()) {
-        return NAN;
-    }
-    return temperature;
-}
+float BMP390<Dev>::temperature_c() const { return temperature; }
+
+template <drivers::spi::TransferDev Dev>
+bool BMP390<Dev>::has_sample() const { return has_sample_; }
 
 } // namespace drivers

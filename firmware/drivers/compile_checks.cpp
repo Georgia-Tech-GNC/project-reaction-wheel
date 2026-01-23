@@ -17,18 +17,11 @@ struct DummySpiDev {
     void delay_ms(uint32_t ms) { (void)ms; }
 };
 
-struct DummyIrq {
-    bool data_ready() { return false; }
-    void latch_from_isr() {}
-    void clear_latch() {}
-};
-
 static void bno085_compile_smoke_test() {
     DummySpiDev dev{};
-    DummyIrq    irq{};
 
     drivers::BNO085_ReportConfig cfg{};
-    drivers::BNO085<DummySpiDev, DummyIrq> imu(dev, irq);
+    drivers::BNO085<DummySpiDev> imu(dev);
 
     (void)imu.initialize(cfg);
     (void)imu.service();
@@ -39,7 +32,6 @@ static void bno085_compile_smoke_test() {
 
 static void bmp390_compile_smoke_test() {
     DummySpiDev dev{};
-
     drivers::BMP390<DummySpiDev> baro(dev);
 
     (void)baro.initialize(
@@ -49,9 +41,19 @@ static void bmp390_compile_smoke_test() {
         drivers::BMP390_ODR::BMP390_ODR_50Hz
     );
 
-    (void)baro.readAll();
-    (void)baro.readPressure();
-    (void)baro.readTemperature();
+    // New API: one I/O call that updates the cache
+    (void)baro.sample();
+
+    // Cached getters (no SPI)
+    (void)baro.pressure_pa();
+    (void)baro.temperature_c();
+
+    // explicit I/O read into outputs
+    float p = 0.0f, t = 0.0f;
+    (void)baro.read(p, t);
+
+    // validity check
+    (void)baro.has_sample();
 }
 
 } // namespace
