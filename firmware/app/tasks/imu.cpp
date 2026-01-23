@@ -66,6 +66,6 @@ void createImuTask(ImuTaskParams params) {
     stackSize,
     static_cast<void*>(&params),
     priority,
-    nullptr
+    &imuTaskHandle
   );
 }
