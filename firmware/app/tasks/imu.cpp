@@ -15,7 +15,7 @@ static void imuTask(void* pvParameters) {
     rollRate += 0.01f;
 
     // Heartbeat pulse: set IMU bit in supervisor's notification value.
-    xTaskNotify(supervisorHandle, SUPERVISOR_NOTIFY_IMU_BIT, eSetBits);
+    xTaskNotify(supervisorHandle, SPR_NOTIFY_IMU_BIT, eSetBits);
 
     vTaskDelayUntil(&lastWakeTime, period);
   }
