@@ -1,4 +1,5 @@
 #include <cstdint>
+#include <cstddef>
 #include <concepts>
 
 namespace drivers::qspi {
@@ -20,10 +21,15 @@ struct Command {
     Dir      dir         = Dir::none;
     Lines    data_lines  = Lines::x1;
     uint32_t data_len    = 0;
+
+    bool has_alt_bytes = false;
+    uint32_t alt_bytes = 0;
+    uint8_t alt_bits = 8;
+    Lines alt_lines = Lines::x4;
 };
 
 template <class T>
-concept FlashQspiDev = requires(T dev, const Command& cmd,
+concept FlashQspiDev = requires(T& dev, const Command& cmd,
                                 const uint8_t* tx, uint8_t* rx,
                                 std::size_t len, uint32_t timeout_ms)
 {
