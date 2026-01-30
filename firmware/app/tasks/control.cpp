@@ -12,7 +12,7 @@ static void controlTask(void* pvParameters) {
     std::printf("Control loop tick\n");
 
     // Heartbeat pulse: set CONTROL bit in supervisor's notification value.
-    xTaskNotify(supervisorHandle, SUPERVISOR_NOTIFY_CONTROL_BIT, eSetBits);
+    xTaskNotify(supervisorHandle, SPR_NOTIFY_CONTROL_BIT, eSetBits);
 
     vTaskDelayUntil(&lastWakeTime, period);
   }

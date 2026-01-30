@@ -60,7 +60,6 @@ static void imuTask(void* pvParameters) {
 
     xSemaphoreGive(rocketStateMutex);
 
-    // Heartbeat pulse: set IMU bit in supervisor's notification value.
     xTaskNotify(supervisorHandle, SUPERVISOR_NOTIFY_IMU_BIT, eSetBits);
   }
 }
