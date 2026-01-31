@@ -39,6 +39,10 @@ static void imuTask(void* pvParameters) {
   auto rocketStateMutex = params->rocketStateMutex;
   auto rocketState = params->rocketState;
 
+  imu.initialize({
+    100, // Use default values for everything else
+  });
+
   while (true) {
     // Wait for notification
     ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
@@ -64,10 +68,6 @@ static void imuTask(void* pvParameters) {
 }
 
 void createImuTask(ImuTaskParams* params) {
-  imu.initialize({
-    100
-  });
-
   xTaskCreate(
     imuTask,
     "imu",
