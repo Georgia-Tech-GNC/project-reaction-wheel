@@ -21,4 +21,4 @@ TaskHandle_t createSupervisorTask();
 
 // Other tasks notify the supervisor directly
 void createControlTask(TaskHandle_t supervisorHandle);
-void createImuTask(ImuTaskParams params);
+void createImuTask(ImuTaskParams* params);

@@ -64,7 +64,7 @@ static void imuTask(void* pvParameters) {
   }
 }
 
-void createImuTask(ImuTaskParams params) {
+void createImuTask(ImuTaskParams* params) {
   imu.initialize({
     100
   });
