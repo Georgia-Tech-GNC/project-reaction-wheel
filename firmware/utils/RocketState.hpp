@@ -10,4 +10,6 @@ struct RocketState {
     float rollRate;     
     float altitude;     
     float actuatorOutput;
+    float temp;
+    float pressure;
 };
