@@ -60,7 +60,7 @@ static void imuTask(void* pvParameters) {
 
     xSemaphoreGive(rocketStateMutex);
 
-    xTaskNotify(supervisorHandle, SUPERVISOR_NOTIFY_IMU_BIT, eSetBits);
+    xTaskNotify(supervisorHandle, SPR_NOTIFY_IMU_BIT, eSetBits);
   }
 }
 
