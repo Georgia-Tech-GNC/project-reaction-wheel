@@ -5,7 +5,6 @@
 
 constexpr uint32_t stackSize = 1024;
 constexpr UBaseType_t priority = 2;
-constexpr TickType_t mutexTimeout = 25;
 constexpr uint16_t imuIntPin = 1;
 
 TaskHandle_t imuTaskHandle;
@@ -53,7 +52,7 @@ static void imuTask(void* pvParameters) {
     drivers::BNO085_EulerDeg eulerOut;
     imu.readEulerDeg(eulerOut);
 
-    xSemaphoreTake(rocketStateMutex, mutexTimeout);
+    xSemaphoreTake(rocketStateMutex, portMAX_DELAY);
 
     rocketState->rollRate = gyroOut.z;
     rocketState->rollAngle = eulerOut.roll;
