@@ -1,10 +1,14 @@
 // drivers/compile_checks.cpp
 #include <cstddef>
 #include <cstdint>
+#include <span>
 
 #include "drivers/spi_concepts.hpp"
 #include "drivers/BNO085.hpp"
 #include "drivers/BMP390.hpp"
+
+#include "drivers/vesc/vesc_transport_concepts.hpp"
+#include "drivers/vesc/vesc.hpp"
 
 namespace {
 
@@ -54,6 +58,27 @@ static void bmp390_compile_smoke_test() {
 
     // validity check
     (void)baro.has_sample();
+}
+
+struct DummyVescTransport {
+    bool sendPayload(std::span<const uint8_t> payload) {
+        return true;
+    }
+
+    bool receivePayload(uint8_t* out, size_t outCap, size_t& outLen) {
+        return true;
+    }
+};
+
+struct DummyVescSpec {
+
+};
+
+static void vesc_compile_smoke_test() {
+    DummyVescTransport transport {};
+    DummyVescSpec spec {};
+
+    Vesc<DummyVescTransport, DummyVescSpec> vesc = Vesc<DummyVescTransport, DummyVescSpec>(transport, spec);
 }
 
 } // namespace

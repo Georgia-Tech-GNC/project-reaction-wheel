@@ -1,3 +1,4 @@
+#pragma once
 #include <cstdint>
 
 struct FirmwareInfo {
@@ -5,7 +6,7 @@ struct FirmwareInfo {
 };
 
 struct Values {
-  // Telemetry values TBD
+  float amps;
 };
 
 struct Config {

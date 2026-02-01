@@ -1,9 +1,11 @@
+#pragma once
 #include "vesc_types.hpp"
+#include "vesc_transport_concepts.hpp"
 
 template <class Transport, class Spec>
 class Vesc {
   public:
-    explicit Vesc(Transport& transport, Config cfg = {});
+    explicit Vesc(Transport& transport, Spec& spec, Config cfg = {});
 
     bool serviceRx();
     
@@ -22,7 +24,9 @@ class Vesc {
 
   private:
     Transport& transport;
+    Spec& spec;
     Config cfg;
+
     bool armed = false;
 
     FirmwareInfo fwInfo;
@@ -31,6 +35,6 @@ class Vesc {
     bool valsUpdated;
 
     float cmdCurrentAmps;
-    uint32_t landCmdMs;
+    uint32_t lastCmdMs;
     float lastSentAmps;
 };
