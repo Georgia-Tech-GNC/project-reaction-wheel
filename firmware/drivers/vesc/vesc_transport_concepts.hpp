@@ -4,14 +4,14 @@ template <class T>
 concept VescTransport = requires(
   T transport, 
   std::span<const uint8_t> payload, 
-  uint8_t* out, size_t out_cap, 
-  size_t& out_len
+  uint8_t* out, size_t outCap, 
+  size_t& outLen
 ) {
   {
-    transport.send_payload(payload)
+    transport.sendPayload(payload)
   } -> std::same_as<bool>;
 
   {
-    transport.receive_payload(out, out_cap, out_len)
+    transport.receivePayload(out, outCap, outLen)
   } -> std::same_as<bool>;
 };
