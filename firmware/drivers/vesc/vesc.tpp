@@ -33,3 +33,8 @@ bool Vesc::serviceRx() {
     }
   }
 }
+template <class Transport, class Spec>
+void Vesc::setCurrentCommand(float amps, uint32_t now_ms){
+    cmdCurrentAmps = amps;
+    lastCmdMs = now_ms;
+}
