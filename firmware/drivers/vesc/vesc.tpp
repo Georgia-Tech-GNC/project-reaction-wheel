@@ -15,6 +15,8 @@ Vesc::Vesc(Transport& transport, Config cfg = {}) {
 template <class Transport, class Spec>
 bool Vesc::serviceRx() {
   uint8_t* buffer;
+
+  bool updated = false;
   while (true) {
     if (!transport.receivePayload(buffer, OUT_CAP, OUT_LEN))
       break;
@@ -39,6 +41,8 @@ bool Vesc::serviceRx() {
       break;
     }
   }
+
+  return updated;
 }
 
 template <class Transport, class Spec>
