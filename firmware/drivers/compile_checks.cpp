@@ -5,6 +5,8 @@
 #include "drivers/spi_concepts.hpp"
 #include "drivers/BNO085.hpp"
 #include "drivers/BMP390.hpp"
+#include "drivers/qspi_concepts.hpp"
+#include "drivers/W25Q32JV.hpp"
 
 namespace {
 
@@ -15,6 +17,13 @@ struct DummySpiDev {
         return true;
     }
     void delay_ms(uint32_t ms) { (void)ms; }
+};
+
+struct DummyQspiDev {
+    bool exec(const drivers::qspi::Command& cmd, const uint8_t* tx, uint8_t* rx, std::size_t len, uint32_t timeout_ms) {
+        (void)cmd; (void)tx; (void)rx; (void)len; (void)timeout_ms;
+        return true;
+    }
 };
 
 static void bno085_compile_smoke_test() {
@@ -56,4 +65,18 @@ static void bmp390_compile_smoke_test() {
     (void)baro.has_sample();
 }
 
+static void w25q32jv_compile_smoke_test() {
+    DummyQspiDev dev{};
+    drivers::W25Q32JV<DummyQspiDev> flash(dev);
+    (void)flash.software_reset();
+    (void)flash.initialize();
+    uint8_t mf = 0, id_hi = 0, id_lo = 0;
+    (void)flash.read_jedec_id(mf, id_hi, id_lo);
+    (void)flash.is_busy();
+    uint32_t address = 0xABCDEF;
+    uint8_t out = 0xFF;
+    (void)flash.quad_page_program(address, &out, 2);
+    (void)flash.fast_read_quad_io(address, &out, 2);
+    (void)flash.sector_erase_4k(0);
+}
 } // namespace
