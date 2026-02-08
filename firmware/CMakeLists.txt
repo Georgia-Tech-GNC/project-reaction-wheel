@@ -47,6 +47,7 @@ file(GLOB SOURCES
     drivers/*.c
     drivers/*.cpp
     drivers/vesc/*.cpp
+    drivers/vesc/*.tpp
     utils/*.c
     utils/*.cpp
 )
