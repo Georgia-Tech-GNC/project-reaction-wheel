@@ -26,7 +26,7 @@ bool Vesc::serviceRx() {
 
     lastCommandMs = now;
 
-    switch (buffer[0])
+    switch (vals.command)
     {
     case 0:
       setCurrentCommand(vals.amps, now);
@@ -85,10 +85,18 @@ void Vesc::setCurrentCommand(float amps, uint32_t now_ms){
 template <class Transport, class Spec>
 bool Vesc::sendCurrent(uint32_t now_ms) {
   float timeDiff = now_ms - lastCmdMs;
+
   float maxChange = cfg.maxCurrentAmpsPer_Sec * timeDiff / 1000;
   float current = MAX(MIN(cmdCurrentAmps, lastSentAmps + maxChange, lastSentAmps - maxChange));
 
+  current = MAX(current, -cfg.maxCurrentAmps);
+  current = MIN(current, cfg.maxCurrentAmps);
+
   if (!isArmed() && cfg.sendZeroWhenDisarmed)
+    current = 0;
+
+
+  if (timeDiff > cfg.commandTimeoutMs)
     current = 0;
 
   uint8_t* payload;

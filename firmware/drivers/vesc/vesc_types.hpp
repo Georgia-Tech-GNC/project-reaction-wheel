@@ -6,6 +6,7 @@ struct FirmwareInfo {
 };
 
 struct Values {
+  uint8_t command;
   float amps;
 };
 
