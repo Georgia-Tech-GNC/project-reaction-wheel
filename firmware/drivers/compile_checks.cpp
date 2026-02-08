@@ -78,7 +78,7 @@ static void vesc_compile_smoke_test() {
     DummyVescTransport transport {};
     DummyVescSpec spec {};
 
-    Vesc<DummyVescTransport, DummyVescSpec> vesc = Vesc<DummyVescTransport, DummyVescSpec>(transport, spec);
+    Vesc<DummyVescTransport, DummyVescSpec> vesc = Vesc<DummyVescTransport, DummyVescSpec>(transport);
 }
 
 } // namespace

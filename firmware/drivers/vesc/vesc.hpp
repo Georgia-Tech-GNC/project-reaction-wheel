@@ -5,7 +5,7 @@
 template <class Transport, class Spec>
 class Vesc {
   public:
-    explicit Vesc(Transport& transport, Spec& spec, Config cfg = {});
+    explicit Vesc(Transport& transport, Config cfg = {});
 
     bool serviceRx();
     
@@ -24,7 +24,6 @@ class Vesc {
 
   private:
     Transport& transport;
-    Spec& spec;
     Config cfg;
 
     bool armed = false;
