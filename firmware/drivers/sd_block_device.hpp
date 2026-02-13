@@ -1,3 +1,5 @@
+#pragma once
+
 #include <cstddef>
 #include <cstdint>
 #include <span>
@@ -6,7 +8,7 @@
 #include "sd_concepts.hpp"
 
 namespace drivers::sd {
-  template<class Transport>
+  template<drivers::sd::SdTransport Transport>
   class SdBlockDevice {
     public:
       explicit SdBlockDevice(Transport& transport);
@@ -27,5 +29,7 @@ namespace drivers::sd {
       bool initialized;
 
       SdStatus validate_rw_args(uint32_t lba, uint32_t nblocks, size_t buf_bytes) const;
-  }
+  };
 }
+
+#include "sd_block_device.tpp"

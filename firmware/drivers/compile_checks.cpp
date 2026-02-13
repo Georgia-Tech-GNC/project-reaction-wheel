@@ -5,6 +5,9 @@
 #include "drivers/spi_concepts.hpp"
 #include "drivers/BNO085.hpp"
 #include "drivers/BMP390.hpp"
+#include "drivers/sd_block_device.hpp"
+#include "sd_types.hpp"
+#include <span>
 
 namespace {
 
@@ -54,6 +57,35 @@ static void bmp390_compile_smoke_test() {
 
     // validity check
     (void)baro.has_sample();
+}
+
+struct DummySdTransport {
+    SdStatus init() {
+        return SdStatus.Ok;
+    }
+
+    uint32_t block_size_bytes() {
+        return 0;
+    }
+
+    uint32_t block_count() {
+        return 0;
+    }
+
+    SdStatus read_blocks(uint32_t lba, uint32_t nblocks, std::span<std::byte> out) {
+        return SdStatus.Ok;
+    }
+
+    SdStatus write_blocks(uint32_t lba, uint32_t nblocks, std::span<const std::byte> in) {
+        return SdStatus.Ok;
+    }
+};
+
+static void sd_block_device_smoke_test() {
+    DummySdTransport transport;
+    drivers::sd::SdBlockDevice<DummySdTransport> sd(transport);
+
+    (void)sd.init();
 }
 
 } // namespace
