@@ -13,7 +13,7 @@ namespace drivers::pyro {
 enum class ChannelState : uint8_t { Idle, Firing, Fired, Inhibited }; 
 
 struct Channel {
-    gpio* gpio = nullptr;
+    Gpio* gpio = nullptr;
     ChannelState state = ChannelState::Idle;
     typename Timer::Handle off_handle{};
  }; 

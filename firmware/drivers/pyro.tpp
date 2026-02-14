@@ -36,7 +36,6 @@ bool Pyro<Gpio, Timer>::fire(uint8_t ch, uint32_t duration_ms){
         c.off_handle = timer_.start_oneshot(duration_ms, &Pyro::off_cb, &c); 
         return true;
     }
-    }
 }
 
 // -------------
@@ -119,7 +118,7 @@ bool Pyro<Gpio, Timer>::has_fired(uint8_t ch) const{
 //
 
 template <drivers::pyro::GpioOut Gpio, drivers::pyro::OneShotTimer Timer>
-static void Pyro<Gpio, Timer>::off_cb(void* ctx){
+static void Pyro<Gpio, Timer>::off_cb(void* ctx){ 
         ChannelT* c = static_cast<ChannelT*>(ctx);
         if (c == nullptr) {
             return;
