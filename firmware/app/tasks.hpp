@@ -11,11 +11,25 @@
 constexpr uint32_t SPR_NOTIFY_CONTROL_BIT = (1u << 0);
 constexpr uint32_t SPR_NOTIFY_IMU_BIT     = (1u << 1);
 
+struct DummyVescTransport {
+    bool sendPayload(std::span<const uint8_t> payload) {
+        return true;
+    }
+
+    bool receivePayload(uint8_t* out, size_t outCap, size_t& outLen) {
+        return true;
+    }
+};
+
+struct DummyVescSpec {
+
+};
+
 struct ControlTaskParams {
   TaskHandle_t supervisorHandle;
   RocketState* rocketState;
   xSemaphoreHandle rocketStateMutex;
-  Vesc* vesc;
+  Vesc<DummyVescTransport, DummyVescSpec>* vesc;
 };
 
 // Create supervisor first to pass its handle to other tasks.

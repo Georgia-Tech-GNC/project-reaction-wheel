@@ -5,7 +5,8 @@
 #include <cstdio>
 #include <algorithm>
 
-constexpr TickType_t period = frequencyToTickPeriod(100);
+constexpr uint32_t FREQUENCY = 100;
+constexpr TickType_t PERIOD = frequencyToTickPeriod(FREQUENCY);
 constexpr TickType_t BLOCK_TIME = 5;
 
 static void controlTask(void* pvParameters) {
@@ -28,21 +29,23 @@ static void controlTask(void* pvParameters) {
     RocketState rocket = *rocketState;
     xSemaphoreGive(rocketStateMutex);
 
+    float now = getMs();
+
     if (rocket.state != FlightState::ASCENT || !rocket.vescArmed) {
       // Control is disabled
       pid.reset();
-      vesc->setCurrentCommand(0);
+      vesc->setCurrentCommand(0, now);
 
       xSemaphoreTake(rocketStateMutex, BLOCK_TIME);
       rocketState->currentCmd = 0;
       xSemaphoreGive(rocketStateMutex);
 
-      vTaskDelayUntil(&lastWakeTime, period);
+      vTaskDelayUntil(&lastWakeTime, PERIOD);
       continue;
     }
 
-    float error = /* w_ref? */ - rocket.rollRate;
-    float tau_cmd = pid.compute(e, /* dt_s? */);
+    float error =  -rocket.rollRate;
+    float tau_cmd = pid.compute(error, PERIOD);
 
     float speed = abs(rocket.wheelSpeed);
     if (speed >= ControlConfig::W_MAX)
@@ -56,8 +59,6 @@ static void controlTask(void* pvParameters) {
     float i_cmd = tau_wheel / ControlConfig::KT_NM_PER_A;
     float current = std::max(std::min(i_cmd, ControlConfig::I_MAX_A), -ControlConfig::I_MAX_A);
 
-    float now = getMs();
-
     vesc->setCurrentCommand(i_cmd, now);
     bool success = vesc->sendCurrent(now);
 
@@ -69,7 +70,7 @@ static void controlTask(void* pvParameters) {
     rocketState->currentCmd = i_cmd;
     xSemaphoreGive(rocketStateMutex);
 
-    vTaskDelayUntil(&lastWakeTime, period);
+    vTaskDelayUntil(&lastWakeTime, PERIOD);
   }
 }
 
