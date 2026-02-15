@@ -1,5 +1,6 @@
 #pragma once
 #include <concepts>
+#include <span>
 
 template <class T>
 concept VescTransport = requires(
