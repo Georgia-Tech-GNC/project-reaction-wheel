@@ -12,18 +12,23 @@ namespace drivers::pyro {
 
 enum class ChannelState : uint8_t { Idle, Firing, Fired, Inhibited }; 
 
+template <GpioOut Gpio, OneShotTimer Timer> 
 struct Channel {
     Gpio* gpio = nullptr;
     ChannelState state = ChannelState::Idle;
     typename Timer::Handle off_handle{};
  }; 
+ 
+ 
+using ChannelT = Channel<Gpio, Timer>;
+
 // ------------
 // Pyro Driver
 // ------------
-template <pyro::GpioOut Gpio, drivers::pyro::OneShotTimer Timer> 
+
+template <GpioOut Gpio, OneShotTimer Timer>
 class Pyro {
 public:
-    using ChannelT = Channel<Gpio, Timer>;
     //constructor
     Pyro(Timer& timer, Channel* channels, uint8_t n_channels); 
     //methods
@@ -40,10 +45,10 @@ private:
     static void off_cb(void* ctx);
 
     Timer& timer_;
-    Channel* chans_;
+    ChannelT* chans_;
     uint8_t n_;
     bool armed_ = false;
-}
+};
 
 
 } // namespace drivers

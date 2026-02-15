@@ -2,18 +2,16 @@
 
 #include <cmath>
 
-#include "drivers/pyro.hpp"
-
 namespace drivers::pyro {
 
-template <::pyro::GpioOut Gpio, ::pyro::OneShotTimer Timer>
+template <GpioOut Gpio, OneShotTimer Timer>
 Pyro<Gpio, Timer>::Pyro(Timer& timer, ChannelT* channels, uint8_t n_channels)
     : timer_(timer), chans_(channels), n_(n_channels), armed_(false) {} 
 
 //-------------
 // set_armed()
 //-------------
-template <drivers::pyro::GpioOut Gpio, drivers::pyro::OneShotTimer Timer>
+template <GpioOut Gpio, OneShotTimer Timer>
 void Pyro<Gpio, Timer>::set_armed(bool armed){
     armed_ = armed;
     // Rules:
@@ -25,7 +23,7 @@ void Pyro<Gpio, Timer>::set_armed(bool armed){
 // fire()
 //------------
 
-template <drivers::pyro::GpioOut Gpio, drivers::pyro::OneShotTimer Timer>
+template <GpioOut Gpio, OneShotTimer Timer>
 bool Pyro<Gpio, Timer>::fire(uint8_t ch, uint32_t duration_ms){
     if (!armed_ || ch >= n_ || duration_ms == 0 || chans_[ch].gpio == nullptr || chans_[ch].state != ChannelState::Idle) {
         return false;}
@@ -42,7 +40,7 @@ bool Pyro<Gpio, Timer>::fire(uint8_t ch, uint32_t duration_ms){
 // inhibit()
 // -------------
 
-template <drivers::pyro::GpioOut Gpio, drivers::pyro::OneShotTimer Timer>
+template <GpioOut Gpio, OneShotTimer Timer>
 void Pyro<Gpio, Timer>::inhibit(uint8_t ch){
     if (ch>= n_) {
         return;
@@ -61,7 +59,7 @@ void Pyro<Gpio, Timer>::inhibit(uint8_t ch){
 // abort_all()
 // -------------
 // Intended for faults, shutdown, or any “force-safe” event. 
-template <drivers::pyro::GpioOut Gpio, drivers::pyro::OneShotTimer Timer>
+template <GpioOut Gpio, OneShotTimer Timer>
 void Pyro<Gpio, Timer>::abort_all(){
     for (uint8_t i = 0; i < n_; ++i){
         ChannelT& c = chans_[i];
@@ -69,17 +67,16 @@ void Pyro<Gpio, Timer>::abort_all(){
 
         if (c.gpio != nullptr) {
             c.gpio->write(false);
-            }
-        }
-
+         }
         c.state = ChannelState::Inhibited;
+        }
 }
 
 
 // ------------
 // status()
 // ------------
-template <drivers::pyro::GpioOut Gpio, drivers::pyro::OneShotTimer Timer>
+template <GpioOut Gpio, OneShotTimer Timer>
 ChannelState Pyro<Gpio, Timer>::status(uint8_t ch) const {
     if (ch >= n_) {
         return ChannelState::Inhibited;
@@ -94,7 +91,7 @@ ChannelState Pyro<Gpio, Timer>::status(uint8_t ch) const {
 // -------------
 
 
-template <drivers::pyro::GpioOut Gpio, drivers::pyro::OneShotTimer Timer>
+template <GpioOut Gpio, OneShotTimer Timer>
 bool Pyro<Gpio, Timer>::is_armed() const {
     return armed_;
 } 
@@ -103,9 +100,9 @@ bool Pyro<Gpio, Timer>::is_armed() const {
 // has_fired()
 // -------------
 // This represents a channel that has COMPLETED firing, not one that is actively firing 
-template <drivers::pyro::GpioOut Gpio, drivers::pyro::OneShotTimer Timer>
+template <GpioOut Gpio, OneShotTimer Timer>
 bool Pyro<Gpio, Timer>::has_fired(uint8_t ch) const{
-    If (ch >= n_) {
+    if (ch >= n_) {
         return false;
         }
     else {
@@ -117,8 +114,8 @@ bool Pyro<Gpio, Timer>::has_fired(uint8_t ch) const{
 // off_cb()
 //
 
-template <drivers::pyro::GpioOut Gpio, drivers::pyro::OneShotTimer Timer>
-static void Pyro<Gpio, Timer>::off_cb(void* ctx){ 
+template <GpioOut Gpio, OneShotTimer Timer>
+void Pyro<Gpio, Timer>::off_cb(void* ctx){ 
         ChannelT* c = static_cast<ChannelT*>(ctx);
         if (c == nullptr) {
             return;
