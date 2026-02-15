@@ -28,7 +28,7 @@ bool Pyro<Gpio, Timer>::fire(uint8_t ch, uint32_t duration_ms){
     if (!armed_ || ch >= n_ || duration_ms == 0 || chans_[ch].gpio == nullptr || chans_[ch].state != ChannelState::Idle) {
         return false;}
     else {
-        ChannelT& c = chans[ch]; 
+        ChannelT& c = chans_[ch]; 
         c.state = ChannelState::Firing; 
         c.gpio->write(true); 
         c.off_handle = timer_.start_oneshot(duration_ms, &Pyro::off_cb, &c); 
@@ -46,8 +46,8 @@ void Pyro<Gpio, Timer>::inhibit(uint8_t ch){
         return;
         } 
     else {
-        ChannelT& c = chans[ch]; 
-        timer_.cancel(off_handle); 
+        ChannelT& c = chans_[ch]; 
+        timer_.cancel(c.off_handle); 
         if (c.gpio != nullptr){
             c.gpio->write(false); 
             c.state = ChannelState::Inhibited
@@ -63,7 +63,7 @@ template <GpioOut Gpio, OneShotTimer Timer>
 void Pyro<Gpio, Timer>::abort_all(){
     for (uint8_t i = 0; i < n_; ++i){
         ChannelT& c = chans_[i];
-        timer.cancel(chans_[i].off_handle);
+        timer_.cancel(chans_[i].off_handle);
 
         if (c.gpio != nullptr) {
             c.gpio->write(false);
