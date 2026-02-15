@@ -7,8 +7,9 @@ struct RocketState {
     FlightState state;        
     float rollAngle;    
     float rollRate;     
-    float altitude;     
-    bool vescArmed;
+    float altitude;
     float wheelSpeed;
     float currentCmd;
+    float actuatorOutput;
+    bool vescArmed;
 };
