@@ -1,5 +1,7 @@
 #include "tasks.hpp"
 #include "utils/time.hpp"
+#include "utils/config.hpp"
+#include "PIDController.hpp"
 #include <cstdio>
 
 constexpr TickType_t period = frequencyToTickPeriod(100);
@@ -7,6 +9,8 @@ constexpr TickType_t period = frequencyToTickPeriod(100);
 static void controlTask(void* pvParameters) {
   auto supervisorHandle = static_cast<TaskHandle_t>(pvParameters);
   TickType_t lastWakeTime = xTaskGetTickCount();
+
+  PIDController pid(ControlConfig::KP, ControlConfig::KI, ControlConfig::KD);
 
   while (true) {
     std::printf("Control loop tick\n");
