@@ -3,8 +3,7 @@
 #include <cstdint>
 #include "FlightState.hpp"
 
-struct RocketState {
-    uint32_t time_us;         
+struct RocketState {      
     FlightState state;        
     float rollAngle;    
     float rollRate;     
