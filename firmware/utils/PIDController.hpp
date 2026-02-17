@@ -1,21 +1,17 @@
-#ifndef PIDController_HPP
-#define PIDController_HPP
+#pragma once
 
 class PIDController {
     
     private:
         float kP, kI, kD;
-        float min_u, max_u;                 // output clamp
-        float min_integral, max_integral;   // integral clamp
+        float base_u_min, base_u_max;   // output clamp
+        float gamma;                    // integral clamp = gamma * output clamp
         float prevError;
-        float integTerm;
+        float I_stored;
     
     public:
-        PIDController(float kP, float kI, float kD);
-        PIDController(float kP, float kI, float kD, float min_u, float max_u);
         PIDController(float kP, float kI, float kD,
-              float min_u, float max_u,
-              float min_integral, float max_integral);
+              float base_u_min, float base_u_max, float gamma);
         float getkP() const;
         void setkP(float newkP);
         float getkI() const;
@@ -26,14 +22,10 @@ class PIDController {
         float getMinOutClamp() const;
         void setMaxOutClamp(float newMaxClamp);
         float getMaxOutClamp() const;
-        void setMinIntegralClamp(float newMinClamp);
-        float getMinIntegralClamp() const;
-        void setMaxIntegralClamp(float newMaxClamp);
-        float getMaxIntegralClamp() const;
+        void setGamma(float newGamma);
+        float getGamma() const;
         void reset();
         void setGains(float newkP, float newkI, float newkD);
-        float compute(float error, float dt_s);
+        float compute(float error, float dt_s, float alpha);
 
 };
-
-#endif // PIDController_HPP
