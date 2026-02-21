@@ -41,6 +41,7 @@ file(GLOB SOURCES
 
     app/*.c
     app/*.cpp
+    app/modules/*.cpp
     app/tasks/*.cpp
     os/*.c
     os/*.cpp
@@ -67,6 +68,7 @@ target_include_directories(${PROJECT_NAME}.elf PRIVATE
     autogen_STM32/Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2
 
     app
+    app/modules
     os
     drivers
     utils

@@ -46,7 +46,7 @@ static void bmp390Task(void* pvParameters) {
     while (true) {
         bool okBaroRead = baro.read(p, t);
         if (okBaroRead) {
-            if (xSemaphoreTake(rocketStateMutex, portMAX_DELAY) == pdTRUE) {
+            if (xSemaphoreTake(rocketStateMutex, pdMS_TO_TICKS(5)) == pdTRUE) {
                 rocketState->temp = t;
                 rocketState->pressure = p;
                 xSemaphoreGive(rocketStateMutex);
