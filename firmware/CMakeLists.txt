@@ -34,6 +34,7 @@ set_property(CACHE APP_MODE PROPERTY STRINGS
     normal
     driver_test_bmp390
     driver_test_bno085
+    baremetal_uart_test
 )
 
 # Gather sources
@@ -43,7 +44,7 @@ file(GLOB SOURCES
     autogen_STM32/Middlewares/Third_Party/FreeRTOS/Source/*.c
 
     autogen_STM32/Middlewares/Third_Party/FreeRTOS/Source/portable/MemMang/heap_1.c
-    autogen_STM32/Middlewares/Third_Party/FreeRTOS/Source/portable/GCC/ARM_CM7/r0p1/port.c
+    autogen_STM32/Middlewares/Third_Party/FreeRTOS/Source/portable/GCC/ARM_CM4F/port.c
     autogen_STM32/Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2/cmsis_os2.c
 
     autogen_STM32/Core/Startup/startup_stm32h723zgtx.s
@@ -51,6 +52,7 @@ file(GLOB SOURCES
 
     app/*.c
     app/*.cpp
+    app/test/*.cpp
 
     app/tasks/flight/*.cpp
     app/tasks/test/*.cpp
@@ -80,6 +82,8 @@ elseif(APP_MODE STREQUAL "driver_test_bmp390")
     target_compile_definitions(${PROJECT_NAME}.elf PRIVATE APP_MODE=APP_MODE_DRIVER_TEST_BMP390)
 elseif(APP_MODE STREQUAL "driver_test_bno085")
     target_compile_definitions(${PROJECT_NAME}.elf PRIVATE APP_MODE=APP_MODE_DRIVER_TEST_BNO085)
+elseif(APP_MODE STREQUAL "baremetal_uart_test")
+    target_compile_definitions(${PROJECT_NAME}.elf PRIVATE APP_MODE=APP_MODE_BAREMETAL_UART_TEST)
 else()
     message(FATAL_ERROR "Unknown APP_MODE: ${APP_MODE}")
 endif()
@@ -94,10 +98,11 @@ target_include_directories(${PROJECT_NAME}.elf PRIVATE
     autogen_STM32/Drivers/BSP/STM32H7xx_Nucleo/
 
     autogen_STM32/Middlewares/Third_Party/FreeRTOS/Source/include
-    autogen_STM32/Middlewares/Third_Party/FreeRTOS/Source/portable/GCC/ARM_CM7/r0p1
+    autogen_STM32/Middlewares/Third_Party/FreeRTOS/Source/portable/GCC/ARM_CM4F
     autogen_STM32/Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2
 
     app
+    app/test
     app/tasks/flight
     app/tasks/test
     os

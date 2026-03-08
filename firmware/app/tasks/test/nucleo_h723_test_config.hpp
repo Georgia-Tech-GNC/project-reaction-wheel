@@ -15,10 +15,10 @@ inline constexpr uint32_t kSpiTimeoutMs = 100;
 
 // Test-only chip-select GPIO choices on the NUCLEO board headers.
 // Wire your sensors accordingly.
-inline constexpr GPIO_TypeDef* kBaroCsPort = GPIOA;
+inline GPIO_TypeDef* kBaroCsPort = GPIOA;
 inline constexpr uint16_t      kBaroCsPin  = GPIO_PIN_4;
 
-inline constexpr GPIO_TypeDef* kImuCsPort  = GPIOB;
+inline GPIO_TypeDef* kImuCsPort  = GPIOB;
 inline constexpr uint16_t      kImuCsPin   = GPIO_PIN_0;
 
 // Runtime init for CS GPIO only.

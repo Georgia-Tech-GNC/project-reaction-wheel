@@ -30,6 +30,9 @@ public:
     // Uses FreeRTOS delay after scheduler start, HAL_Delay before that.
     void delay_ms(uint32_t ms);
 
+    void cs_low();
+    void cs_high();
+
 private:
     static constexpr std::size_t kChunkSize = 32;
     static constexpr uint8_t kDummyByte = 0x00;
@@ -38,9 +41,6 @@ private:
     GPIO_TypeDef* cs_port_;
     uint16_t cs_pin_;
     uint32_t spi_timeout_ms_;
-
-    void cs_low();
-    void cs_high();
 
     bool transfer_txrx(const uint8_t* tx, uint8_t* rx, std::size_t len);
     bool transfer_tx_only(const uint8_t* tx, std::size_t len);

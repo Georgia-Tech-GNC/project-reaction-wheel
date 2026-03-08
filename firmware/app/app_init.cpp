@@ -16,6 +16,10 @@ void createApplicationTasks(void) {
 #elif APP_MODE == APP_MODE_DRIVER_TEST_BNO085
     createDriverTestImuTask();
 
+#elif APP_MODE == APP_MODE_BAREMETAL_UART_TEST
+    // No RTOS tasks for this mode.
+    // The bare-metal UART test is run directly from main.c before kernel startup.
+
 #else
 #   error "Invalid APP_MODE"
 #endif

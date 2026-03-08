@@ -23,6 +23,8 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include "app_init.hpp"
+#include "app_mode.hpp"
+#include "baremetal_uart_test.hpp"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -107,7 +109,9 @@ int main(void)
   MX_GPIO_Init();
   MX_SPI1_Init();
   /* USER CODE BEGIN 2 */
-
+  #if APP_MODE == APP_MODE_BAREMETAL_UART_TEST
+    runBaremetalUartTest();
+  #endif
   /* USER CODE END 2 */
 
   /* Init scheduler */
