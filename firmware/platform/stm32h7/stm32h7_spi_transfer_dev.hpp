@@ -4,8 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "spi.h"
-#include "gpio.h"
+#include "stm32h7xx_hal.h"
 
 namespace platform::stm32h7 {
 
