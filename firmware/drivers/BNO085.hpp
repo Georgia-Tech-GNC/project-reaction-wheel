@@ -158,6 +158,7 @@ private:
     uint8_t seq_reports_{0};
 
     int8_t rot_qpoint_{0};
+    bool product_id_seen_{false};
 
     alignas(4) uint8_t rx_buf_[4 + kMaxPacket]{};
 

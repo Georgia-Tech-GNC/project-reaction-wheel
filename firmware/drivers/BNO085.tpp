@@ -37,6 +37,7 @@ bool BNO085<Dev>::initialize(const BNO085_ReportConfig& cfg) {
     seq_reports_ = 0;
 
     cache_ = {};
+    product_id_seen_ = false;
 
     spi_.delay_ms(10);
 
@@ -249,34 +250,21 @@ bool BNO085<Dev>::write_packet_(uint8_t channel, const uint8_t* payload, std::si
 
 template <drivers::spi::TransferDev Dev>
 bool BNO085<Dev>::verify_product_id_() {
-    // Product ID Request (0xF9): bytes {0xF9, 0x00} in SH-2 ref; remaining bytes not required.
+    product_id_seen_ = false;
+
     const uint8_t req[2] = { kSh2_ProductIdRequest, 0x00 };
     if (!write_packet_(kShtpChannel_Sh2Control, req, sizeof(req))) {
         return false;
     }
 
-    // Read until we see Product ID Response (0xF8) on control channel.
-    // (During boot there may be other traffic.)
     for (int tries = 0; tries < 50; ++tries) {
-        if (!read_one_packet_()) {
-            // No packet available right now.
-            spi_.delay_ms(2);
-            continue;
-        }
-        // parse_packet_ updates nothing for product id; instead we detect directly here by peeking rx_buf_.
-        // This is slightly hacky, but avoids duplicating rx buffering logic.
-        // We only get here if last packet length <= kMaxPacket.
-        // If it was on control channel with ID 0xF8, parse_packet_ would have returned true from parse_command_response_.
-        // Easiest: just attempt to read again until we see it handled.
-        // So, we implement product-id detection inside parse_command_response_ and latch a result.
-        //
-        // To keep header-only state clean, we simply accept that verify_product_id_ might require
-        // a dedicated read loop in a future revision. For now, we do a direct check:
-        //
-        // If the last packet happened to be a Product ID Response, rx_buf_[0] == 0xF8.
-        if (rx_buf_[0] == kSh2_ProductIdResponse) {
+        (void)read_one_packet_();
+
+        if (product_id_seen_) {
             return true;
         }
+
+        spi_.delay_ms(2);
     }
 
     return false;
@@ -385,8 +373,10 @@ bool BNO085<Dev>::fetch_rotation_qpoint_() {
             continue;
         }
 
+        const uint8_t* pkt = payload_buf_();
+
         // We only care about FRS Read Response (0xF3) which is an SH-2 control report payload.
-        if (rx_buf_[0] != kSh2_FrsReadResponse) {
+        if (pkt[0] != kSh2_FrsReadResponse) {
             continue;
         }
 
@@ -397,11 +387,11 @@ bool BNO085<Dev>::fetch_rotation_qpoint_() {
         // [4..7]=Data0 (u32)
         // [8..11]=Data1 (u32)
         // [12..13]=FRS type (u16)
-        const uint8_t  dl_status = rx_buf_[1];
+        const uint8_t  dl_status = pkt[1];
         const uint8_t  data_len  = static_cast<uint8_t>((dl_status >> 4) & 0x0F);
         const uint8_t  status    = static_cast<uint8_t>(dl_status & 0x0F);
-        const uint16_t woff      = detail::u16_le(&rx_buf_[2]);
-        const uint16_t frs_type  = detail::u16_le(&rx_buf_[12]);
+        const uint16_t woff      = detail::u16_le(&pkt[2]);
+        const uint16_t frs_type  = detail::u16_le(&pkt[12]);
 
         if (frs_type != kFrsMeta_RotationVector) {
             continue;
@@ -415,8 +405,8 @@ bool BNO085<Dev>::fetch_rotation_qpoint_() {
 
         // Consume Data0/Data1 if present.
         // Word offsets are in 32-bit words.
-        uint32_t data0 = detail::u32_le(&rx_buf_[4]);
-        uint32_t data1 = detail::u32_le(&rx_buf_[8]);
+        uint32_t data0 = detail::u32_le(&pkt[4]);
+        uint32_t data1 = detail::u32_le(&pkt[8]);
 
         if (data_len >= 1) {
             const uint16_t idx0 = woff;
