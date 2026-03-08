@@ -78,6 +78,7 @@ const osThreadAttr_t UARTTask_attributes = {
 void SystemClock_Config(void);
 static void MPU_Config(void);
 static void MX_GPIO_Init(void);
+void MX_FREERTOS_Init(void);
 void StartDefaultTask(void *argument);
 void StartSupervisorTask(void *argument);
 void StartBlinkTask(void *argument);
@@ -148,17 +149,19 @@ int main(void)
   /* USER CODE END RTOS_QUEUES */
 
   /* Create the thread(s) */
+  MX_FREERTOS_Init();
+
   /* creation of defaultTask */
-  defaultTaskHandle = osThreadNew(StartDefaultTask, NULL, &defaultTask_attributes);
+  // defaultTaskHandle = osThreadNew(StartDefaultTask, NULL, &defaultTask_attributes);
 
   /* creation of SupervisorTask */
-  SupervisorTaskHandle = osThreadNew(StartSupervisorTask, NULL, &SupervisorTask_attributes);
+  // SupervisorTaskHandle = osThreadNew(StartSupervisorTask, NULL, &SupervisorTask_attributes);
 
   /* creation of BlinkTask */
-  BlinkTaskHandle = osThreadNew(StartBlinkTask, NULL, &BlinkTask_attributes);
+  // BlinkTaskHandle = osThreadNew(StartBlinkTask, NULL, &BlinkTask_attributes);
 
   /* creation of UARTTask */
-  UARTTaskHandle = osThreadNew(StartUARTTask, NULL, &UARTTask_attributes);
+  // UARTTaskHandle = osThreadNew(StartUARTTask, NULL, &UARTTask_attributes);
 
   /* USER CODE BEGIN RTOS_THREADS */
   /* add threads, ... */

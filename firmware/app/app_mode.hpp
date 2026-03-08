@@ -1,0 +1,9 @@
+#pragma once
+
+#define APP_MODE_NORMAL 0
+#define APP_MODE_DRIVER_TEST_BMP390 1
+#define APP_MODE_DRIVER_TEST_BNO085 2
+
+#ifndef APP_MODE
+#define APP_MODE APP_MODE_NORMAL
+#endif

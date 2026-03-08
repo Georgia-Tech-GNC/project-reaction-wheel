@@ -24,7 +24,7 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-
+#include "app_init.hpp"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -52,8 +52,18 @@
 
 /* USER CODE END FunctionPrototypes */
 
+/**
+  * @brief  FreeRTOS initialization.
+  * @retval None
+  */
+void MX_FREERTOS_Init(void)
+{
+  /* USER CODE BEGIN Init */
+  createApplicationTasks();
+  /* USER CODE END Init */
+}
+
 /* Private application code --------------------------------------------------*/
 /* USER CODE BEGIN Application */
 
 /* USER CODE END Application */
-

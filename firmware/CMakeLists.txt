@@ -26,6 +26,16 @@ set(CMAKE_EXE_LINKER_FLAGS
     "${CPU_FLAGS} -T${LINKER_SCRIPT} -Wl,--gc-sections -static"
 )
 
+# --------------------------------------------------
+# Application mode
+# --------------------------------------------------
+set(APP_MODE "normal" CACHE STRING "Application mode")
+set_property(CACHE APP_MODE PROPERTY STRINGS
+    normal
+    driver_test_bmp390
+    driver_test_bno085
+)
+
 # Gather sources
 file(GLOB SOURCES
     autogen_STM32/Core/Src/*.c
@@ -41,21 +51,42 @@ file(GLOB SOURCES
 
     app/*.c
     app/*.cpp
-    app/tasks/*.cpp
+
+    app/tasks/flight/*.cpp
+    app/tasks/test/*.cpp
+
     os/*.c
     os/*.cpp
+
     drivers/*.c
     drivers/*.cpp
+
     utils/*.c
     utils/*.cpp
+
+    platform/*.c
+    platform/*.cpp
+    platform/stm32h7/*.c
+    platform/stm32h7/*.cpp
 )
 
 # Build target
 add_executable(${PROJECT_NAME}.elf ${SOURCES})
 
-target_include_directories(${PROJECT_NAME}.elf PRIVATE
+# APP_MODE -> compile definition
+if(APP_MODE STREQUAL "normal")
+    target_compile_definitions(${PROJECT_NAME}.elf PRIVATE APP_MODE=APP_MODE_NORMAL)
+elseif(APP_MODE STREQUAL "driver_test_bmp390")
+    target_compile_definitions(${PROJECT_NAME}.elf PRIVATE APP_MODE=APP_MODE_DRIVER_TEST_BMP390)
+elseif(APP_MODE STREQUAL "driver_test_bno085")
+    target_compile_definitions(${PROJECT_NAME}.elf PRIVATE APP_MODE=APP_MODE_DRIVER_TEST_BNO085)
+else()
+    message(FATAL_ERROR "Unknown APP_MODE: ${APP_MODE}")
+endif()
 
-    ${CMAKE_SOURCE_DIR} 
+target_include_directories(${PROJECT_NAME}.elf PRIVATE
+    ${CMAKE_SOURCE_DIR}
+
     autogen_STM32/Core/Inc
     autogen_STM32/Drivers/STM32H7xx_HAL_Driver/Inc
     autogen_STM32/Drivers/CMSIS/Device/ST/STM32H7xx/Include
@@ -67,11 +98,15 @@ target_include_directories(${PROJECT_NAME}.elf PRIVATE
     autogen_STM32/Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2
 
     app
+    app/tasks/flight
+    app/tasks/test
     os
     drivers
     utils
+    platform
+    platform/stm32h7
 )
 
-target_sources(reaction_wheel_fw.elf PRIVATE
+target_sources(${PROJECT_NAME}.elf PRIVATE
     drivers/compile_checks.cpp
 )
