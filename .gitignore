@@ -16,6 +16,7 @@
 Debug/
 Release/
 build/
+build*/
 
 # Object files
 *.o
