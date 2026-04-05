@@ -35,6 +35,8 @@ set_property(CACHE APP_MODE PROPERTY STRINGS
     driver_test_bmp390
     driver_test_bno085
     baremetal_uart_test
+    driver_test_vesc_telemetry
+    driver_test_vesc_current
 )
 
 # Gather sources
@@ -84,6 +86,10 @@ elseif(APP_MODE STREQUAL "driver_test_bno085")
     target_compile_definitions(${PROJECT_NAME}.elf PRIVATE APP_MODE=APP_MODE_DRIVER_TEST_BNO085)
 elseif(APP_MODE STREQUAL "baremetal_uart_test")
     target_compile_definitions(${PROJECT_NAME}.elf PRIVATE APP_MODE=APP_MODE_BAREMETAL_UART_TEST)
+elseif(APP_MODE STREQUAL "driver_test_vesc_telemetry")
+    target_compile_definitions(${PROJECT_NAME}.elf PRIVATE APP_MODE=APP_MODE_DRIVER_TEST_VESC_TELEMETRY)
+elseif(APP_MODE STREQUAL "driver_test_vesc_current")
+    target_compile_definitions(${PROJECT_NAME}.elf PRIVATE APP_MODE=APP_MODE_DRIVER_TEST_VESC_CURRENT)
 else()
     message(FATAL_ERROR "Unknown APP_MODE: ${APP_MODE}")
 endif()

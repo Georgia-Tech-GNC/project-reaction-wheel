@@ -13,6 +13,19 @@ inline constexpr SPI_HandleTypeDef* kSensorSpi = &hspi1;
 // SPI timeout used by the HAL-backed transfer device.
 inline constexpr uint32_t kSpiTimeoutMs = 100;
 
+// UART baud for ESC
+inline constexpr uint32_t kVescUartBaud = 115200;
+inline constexpr const char* kVescUartName = "USART1";
+inline GPIO_TypeDef* kVescUartTxPort = GPIOB;
+inline constexpr uint16_t kVescUartTxPin = GPIO_PIN_6;
+inline GPIO_TypeDef* kVescUartRxPort = GPIOB;
+inline constexpr uint16_t kVescUartRxPin = GPIO_PIN_7;
+inline constexpr float kVescTestCurrentA = 0.75f;
+inline constexpr uint32_t kVescCommandStepMs = 1500;
+inline constexpr uint32_t kVescCommandSendPeriodMs = 20;
+inline constexpr uint32_t kVescTelemetryPollMs = 100;
+inline constexpr uint32_t kVescFwPollMs = 1000;
+
 // Test-only chip-select GPIO choices on the NUCLEO board headers.
 // Wire your sensors accordingly.
 inline GPIO_TypeDef* kBaroCsPort = GPIOA;

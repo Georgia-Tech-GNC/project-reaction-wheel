@@ -2,8 +2,6 @@
 #include <cstdint>
 #include "FreeRTOS.h"
 
-uint64_t getMs();
-
 // Rounded to nearest tick, clamped to >= 1 tick.
 constexpr inline TickType_t frequencyToTickPeriod(uint32_t freq) {
   // ticks_per_period = tick_rate / freq
