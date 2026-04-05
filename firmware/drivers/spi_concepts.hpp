@@ -17,6 +17,9 @@ concept TransferDev = requires(T dev,
     // If rx is nullptr, ignore received bytes.
     { dev.transfer(tx, rx, len) } -> std::same_as<bool>;
 
+    // One SPI transfer phase while CS remains asserted by the caller.
+    { dev.transfer_no_cs(tx, rx, len) } -> std::same_as<bool>;
+
     // Timing delay used during reset/polling
     { dev.delay_ms(ms) } -> std::same_as<void>;
 };

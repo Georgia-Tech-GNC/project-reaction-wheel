@@ -8,6 +8,16 @@
 #include "drivers/spi_concepts.hpp" // drivers::spi::TransferDev
 
 namespace drivers {
+namespace bno085 {
+
+template <class T>
+concept HostControl = requires(T host, uint32_t ms, bool high) {
+    { host.delay_ms(ms) } -> std::same_as<void>;
+    { host.hintn_is_asserted() } -> std::same_as<bool>;
+    { host.set_wake(high) } -> std::same_as<void>;
+};
+
+} // namespace bno085
 
 // --------------------
 // Small value types
@@ -34,16 +44,39 @@ struct BNO085_ReportConfig {
     bool game_rotation_vector{false};
 };
 
+enum class BNO085_InitStatus : uint8_t {
+    NotStarted = 0,
+    InProgress,
+    Ok,
+    StartupDrainLimitReached,
+    ProductIdRequestFailed,
+    ProductIdTimeout,
+    HintnTimeout,
+    StartupSyncFailed,
+    ReportEnableFailed,
+    FrsReadRequestFailed,
+    FrsReadTimeout,
+    FrsReadError,
+};
+
 // --------------------
 // Driver
 // --------------------
 
-template <drivers::spi::TransferDev Dev>
+template <drivers::spi::TransferDev Dev, drivers::bno085::HostControl Host>
 class BNO085 {
 public:
-    explicit BNO085(Dev& dev) : spi_(dev) {}
+    BNO085(Dev& dev, Host& host) : spi_(dev), host_(host) {}
 
     bool initialize(const BNO085_ReportConfig& cfg);
+    BNO085_InitStatus lastInitStatus() const { return last_init_status_; }
+    const char* lastInitStage() const { return last_init_stage_; }
+    static const char* initStatusToString(BNO085_InitStatus status);
+    uint8_t lastObservedChannel() const { return last_observed_channel_; }
+    uint8_t lastObservedReportId() const { return last_observed_report_id_; }
+    uint16_t lastObservedLength() const { return last_observed_length_; }
+    uint8_t productIdPollPacketCount() const { return product_id_poll_packets_; }
+    bool productIdPollSawPackets() const { return product_id_poll_saw_packets_; }
 
     // Task-side entry: drain all available packets.
     // Returns true if any new cached sensor value was produced.
@@ -67,12 +100,16 @@ private:
     };
 
     bool reset_transport_();
+    bool wait_for_hintn_(uint32_t timeout_ms);
+    bool sync_startup_();
+    bool service_ready_packets_(std::size_t max_packets);
     bool verify_product_id_();
     bool enable_reports_(const BNO085_ReportConfig& cfg);
     bool fetch_rotation_qpoint_();
 
-    bool drain_all_available_();
+    bool drain_all_available_(std::size_t max_packets, bool* hit_limit = nullptr);
     bool read_one_packet_();
+    bool read_packet_bytes_(uint8_t* dst, std::size_t capacity, std::size_t& total_len_out);
     bool read_header_(ShtpHeader& hdr);
     bool read_payload_(uint8_t* dst, std::size_t n);
     bool write_packet_(uint8_t channel, const uint8_t* payload, std::size_t n);
@@ -153,12 +190,20 @@ private:
     // State
     // --------------------
     Dev& spi_;
+    Host& host_;
 
     uint8_t seq_cmd_{0};
     uint8_t seq_reports_{0};
 
     int8_t rot_qpoint_{0};
     bool product_id_seen_{false};
+    BNO085_InitStatus last_init_status_{BNO085_InitStatus::NotStarted};
+    const char* last_init_stage_{"idle"};
+    uint8_t last_observed_channel_{0};
+    uint8_t last_observed_report_id_{0};
+    uint16_t last_observed_length_{0};
+    uint8_t product_id_poll_packets_{0};
+    bool product_id_poll_saw_packets_{false};
 
     alignas(4) uint8_t rx_buf_[4 + kMaxPacket]{};
 

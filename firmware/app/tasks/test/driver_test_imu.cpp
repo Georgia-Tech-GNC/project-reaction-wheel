@@ -15,9 +15,31 @@ namespace {
 
 using drivers::BNO085;
 using drivers::BNO085_EulerDeg;
+using drivers::BNO085_InitStatus;
 using drivers::BNO085_ReportConfig;
 using drivers::BNO085_Vec3;
 using platform::stm32h7::SpiTransferDev;
+
+struct ImuHostControl {
+    void delay_ms(uint32_t ms) const {
+        if (ms == 0U) {
+            return;
+        }
+
+        const TickType_t ticks = pdMS_TO_TICKS(ms);
+        vTaskDelay((ticks > 0U) ? ticks : 1U);
+    }
+
+    bool hintn_is_asserted() const {
+        return HAL_GPIO_ReadPin(app::test::kImuHintnPort, app::test::kImuHintnPin) == GPIO_PIN_RESET;
+    }
+
+    void set_wake(bool high) const {
+        HAL_GPIO_WritePin(app::test::kImuWakePort,
+                          app::test::kImuWakePin,
+                          high ? GPIO_PIN_SET : GPIO_PIN_RESET);
+    }
+};
 
 constexpr uint32_t kStackWords = 3072;
 constexpr UBaseType_t kPriority = 2;
@@ -74,6 +96,17 @@ static void print_euler_and_gyro(const BNO085_EulerDeg& euler_deg,
     );
 }
 
+static void print_init_failure(const BNO085<SpiTransferDev, ImuHostControl>& imu) {
+    const BNO085_InitStatus status = imu.lastInitStatus();
+    std::printf("[BNO085] Initialization failed: status=%s stage=%s poll_packets=%u last_ch=%u last_len=%u last_rid=0x%02X; retrying in 1 s\r\n",
+                BNO085<SpiTransferDev, ImuHostControl>::initStatusToString(status),
+                imu.lastInitStage(),
+                static_cast<unsigned>(imu.productIdPollPacketCount()),
+                static_cast<unsigned>(imu.lastObservedChannel()),
+                static_cast<unsigned>(imu.lastObservedLength()),
+                static_cast<unsigned>(imu.lastObservedReportId()));
+}
+
 static void driverTestImuTask(void* /*pvParameters*/) {
     app::test::initDriverTestChipSelectPins();
 
@@ -83,8 +116,9 @@ static void driverTestImuTask(void* /*pvParameters*/) {
         .cs_pin = app::test::kImuCsPin,
         .spi_timeout_ms = app::test::kSpiTimeoutMs,
     });
+    ImuHostControl host{};
 
-    BNO085<SpiTransferDev> imu(spi);
+    BNO085<SpiTransferDev, ImuHostControl> imu(spi, host);
 
     BNO085_ReportConfig cfg{};
     cfg.interval_us = 10000;        // 100 Hz reports
@@ -103,7 +137,7 @@ static void driverTestImuTask(void* /*pvParameters*/) {
         std::printf("[BNO085] Initializing...\r\n");
 
         if (!imu.initialize(cfg)) {
-            std::printf("[BNO085] Initialization failed; retrying in 1 s\r\n");
+            print_init_failure(imu);
             vTaskDelay(kRetryDelay);
             continue;
         }

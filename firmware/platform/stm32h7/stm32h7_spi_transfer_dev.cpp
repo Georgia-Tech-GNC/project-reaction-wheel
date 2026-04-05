@@ -10,27 +10,6 @@ extern "C" {
 }
 
 namespace platform::stm32h7 {
-namespace {
-
-// Ensures CS is always released, even on early return from a failed transfer.
-class CsGuard {
-public:
-    explicit CsGuard(SpiTransferDev& dev) : dev_(dev) {
-        dev_.cs_low();
-    }
-
-    ~CsGuard() {
-        dev_.cs_high();
-    }
-
-    CsGuard(const CsGuard&) = delete;
-    CsGuard& operator=(const CsGuard&) = delete;
-
-private:
-    SpiTransferDev& dev_;
-};
-
-} // namespace
 
 SpiTransferDev::SpiTransferDev(const Config& cfg)
     : hspi_(cfg.hspi),
@@ -46,21 +25,8 @@ bool SpiTransferDev::transfer(const uint8_t* tx, uint8_t* rx, std::size_t len) {
         return true;
     }
 
-    CsGuard guard(*this);
-
-    if (tx != nullptr && rx != nullptr) {
-        return transfer_txrx(tx, rx, len);
-    }
-
-    if (tx != nullptr && rx == nullptr) {
-        return transfer_tx_only(tx, len);
-    }
-
-    if (tx == nullptr && rx != nullptr) {
-        return transfer_rx_only(rx, len);
-    }
-
-    return transfer_ignore_both(len);
+    CsSessionGuard guard(*this);
+    return transfer_no_cs(tx, rx, len);
 }
 
 void SpiTransferDev::delay_ms(uint32_t ms) {
@@ -84,6 +50,26 @@ void SpiTransferDev::cs_low() {
 
 void SpiTransferDev::cs_high() {
     HAL_GPIO_WritePin(cs_port_, cs_pin_, GPIO_PIN_SET);
+}
+
+bool SpiTransferDev::transfer_no_cs(const uint8_t* tx, uint8_t* rx, std::size_t len) {
+    if (len == 0U) {
+        return true;
+    }
+
+    if (tx != nullptr && rx != nullptr) {
+        return transfer_txrx(tx, rx, len);
+    }
+
+    if (tx != nullptr && rx == nullptr) {
+        return transfer_tx_only(tx, len);
+    }
+
+    if (tx == nullptr && rx != nullptr) {
+        return transfer_rx_only(rx, len);
+    }
+
+    return transfer_ignore_both(len);
 }
 
 bool SpiTransferDev::transfer_txrx(const uint8_t* tx, uint8_t* rx, std::size_t len) {

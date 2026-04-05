@@ -20,18 +20,22 @@ inline constexpr uint16_t      kBaroCsPin  = GPIO_PIN_4;
 
 inline GPIO_TypeDef* kImuCsPort  = GPIOB;
 inline constexpr uint16_t      kImuCsPin   = GPIO_PIN_0;
+inline GPIO_TypeDef* kImuHintnPort = GPIOB;
+inline constexpr uint16_t      kImuHintnPin = GPIO_PIN_1;
+inline GPIO_TypeDef* kImuWakePort  = GPIOB;
+inline constexpr uint16_t      kImuWakePin  = GPIO_PIN_2;
 
-// Runtime init for CS GPIO only.
+// Runtime init for test GPIO only.
 // SPI peripheral init must still be generated and called from CubeMX main().
 inline void initDriverTestChipSelectPins() {
     __HAL_RCC_GPIOA_CLK_ENABLE();
     __HAL_RCC_GPIOB_CLK_ENABLE();
 
     GPIO_InitTypeDef init{};
-    init.Mode  = GPIO_MODE_OUTPUT_PP;
     init.Pull  = GPIO_NOPULL;
     init.Speed = GPIO_SPEED_FREQ_VERY_HIGH;
 
+    init.Mode = GPIO_MODE_OUTPUT_PP;
     init.Pin = kBaroCsPin;
     HAL_GPIO_Init(kBaroCsPort, &init);
     HAL_GPIO_WritePin(kBaroCsPort, kBaroCsPin, GPIO_PIN_SET);
@@ -39,6 +43,14 @@ inline void initDriverTestChipSelectPins() {
     init.Pin = kImuCsPin;
     HAL_GPIO_Init(kImuCsPort, &init);
     HAL_GPIO_WritePin(kImuCsPort, kImuCsPin, GPIO_PIN_SET);
+
+    init.Pin = kImuWakePin;
+    HAL_GPIO_Init(kImuWakePort, &init);
+    HAL_GPIO_WritePin(kImuWakePort, kImuWakePin, GPIO_PIN_SET);
+
+    init.Mode = GPIO_MODE_INPUT;
+    init.Pin = kImuHintnPin;
+    HAL_GPIO_Init(kImuHintnPort, &init);
 }
 
 } // namespace app::test

@@ -14,14 +14,29 @@ struct DummySpiDev {
         (void)tx; (void)rx; (void)len;
         return true;
     }
+    bool transfer_no_cs(const uint8_t* tx, uint8_t* rx, std::size_t len) {
+        (void)tx; (void)rx; (void)len;
+        return true;
+    }
+    template <typename Fn>
+    bool with_chip_selected(Fn&& fn) {
+        return fn(*this);
+    }
     void delay_ms(uint32_t ms) { (void)ms; }
+};
+
+struct DummyHostControl {
+    void delay_ms(uint32_t ms) { (void)ms; }
+    bool hintn_is_asserted() const { return true; }
+    void set_wake(bool high) { (void)high; }
 };
 
 static void bno085_compile_smoke_test() {
     DummySpiDev dev{};
+    DummyHostControl host{};
 
     drivers::BNO085_ReportConfig cfg{};
-    drivers::BNO085<DummySpiDev> imu(dev);
+    drivers::BNO085<DummySpiDev, DummyHostControl> imu(dev, host);
 
     (void)imu.initialize(cfg);
     (void)imu.service();

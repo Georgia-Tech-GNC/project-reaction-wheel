@@ -29,8 +29,29 @@ static inline float q_to_float(int16_t raw, int q) {
 
 } // namespace detail
 
-template <drivers::spi::TransferDev Dev>
-bool BNO085<Dev>::initialize(const BNO085_ReportConfig& cfg) {
+template <drivers::spi::TransferDev Dev, drivers::bno085::HostControl Host>
+const char* BNO085<Dev, Host>::initStatusToString(BNO085_InitStatus status) {
+    switch (status) {
+        case BNO085_InitStatus::NotStarted: return "not_started";
+        case BNO085_InitStatus::InProgress: return "in_progress";
+        case BNO085_InitStatus::Ok: return "ok";
+        case BNO085_InitStatus::StartupDrainLimitReached: return "startup_drain_limit_reached";
+        case BNO085_InitStatus::ProductIdRequestFailed: return "product_id_request_failed";
+        case BNO085_InitStatus::ProductIdTimeout: return "product_id_timeout";
+        case BNO085_InitStatus::HintnTimeout: return "hintn_timeout";
+        case BNO085_InitStatus::StartupSyncFailed: return "startup_sync_failed";
+        case BNO085_InitStatus::ReportEnableFailed: return "report_enable_failed";
+        case BNO085_InitStatus::FrsReadRequestFailed: return "frs_read_request_failed";
+        case BNO085_InitStatus::FrsReadTimeout: return "frs_read_timeout";
+        case BNO085_InitStatus::FrsReadError: return "frs_read_error";
+        default: return "unknown";
+    }
+}
+
+template <drivers::spi::TransferDev Dev, drivers::bno085::HostControl Host>
+bool BNO085<Dev, Host>::initialize(const BNO085_ReportConfig& cfg) {
+    constexpr std::size_t kStartupDrainLimit = 8;
+
     rot_qpoint_ = 14;
 
     seq_cmd_     = 0;
@@ -38,28 +59,60 @@ bool BNO085<Dev>::initialize(const BNO085_ReportConfig& cfg) {
 
     cache_ = {};
     product_id_seen_ = false;
+    last_init_status_ = BNO085_InitStatus::InProgress;
+    last_init_stage_ = "startup_delay";
+    last_observed_channel_ = 0;
+    last_observed_report_id_ = 0;
+    last_observed_length_ = 0;
+    product_id_poll_packets_ = 0;
+    product_id_poll_saw_packets_ = false;
+    host_.set_wake(true);
+    host_.delay_ms(10);
 
-    spi_.delay_ms(10);
+    last_init_stage_ = "startup_wait_hintn";
+    if (!wait_for_hintn_(100)) {
+        last_init_status_ = BNO085_InitStatus::HintnTimeout;
+        return false;
+    }
 
-    drain_all_available_();
+    last_init_stage_ = "startup_sync";
+    if (!sync_startup_()) {
+        last_init_status_ = BNO085_InitStatus::StartupSyncFailed;
+        return false;
+    }
 
+    last_init_stage_ = "startup_drain";
+    bool startup_drain_hit_limit = false;
+    (void)drain_all_available_(kStartupDrainLimit, &startup_drain_hit_limit);
+    if (startup_drain_hit_limit) {
+        last_init_status_ = BNO085_InitStatus::StartupDrainLimitReached;
+        return false;
+    }
+
+    last_init_stage_ = "verify_product_id";
     if (!verify_product_id_()) {
         return false;
     }
 
+    last_init_stage_ = "enable_reports";
     if (!enable_reports_(cfg)) {
+        last_init_status_ = BNO085_InitStatus::ReportEnableFailed;
         return false;
     }
 
+    last_init_stage_ = "fetch_rotation_qpoint";
     (void)fetch_rotation_qpoint_();
 
-    drain_all_available_();
+    last_init_stage_ = "final_drain";
+    (void)drain_all_available_(8);
 
+    last_init_stage_ = "ready";
+    last_init_status_ = BNO085_InitStatus::Ok;
     return true;
 }
 
-template <drivers::spi::TransferDev Dev>
-bool BNO085<Dev>::service() {
+template <drivers::spi::TransferDev Dev, drivers::bno085::HostControl Host>
+bool BNO085<Dev, Host>::service() {
     const bool before_quat   = cache_.quat_updated;
     const bool before_accel  = cache_.accel_updated;
     const bool before_gyro   = cache_.gyro_updated;
@@ -67,7 +120,7 @@ bool BNO085<Dev>::service() {
     const bool before_lin    = cache_.lin_accel_updated;
     const bool before_grav   = cache_.gravity_updated;
 
-    const bool any = drain_all_available_();
+    const bool any = drain_all_available_(8);
     if (!any) return false;
 
     return (cache_.quat_updated  && !before_quat)  ||
@@ -78,56 +131,56 @@ bool BNO085<Dev>::service() {
            (cache_.gravity_updated && !before_grav);
 }
 
-template <drivers::spi::TransferDev Dev>
-bool BNO085<Dev>::readQuaternion(BNO085_Quat& out) {
+template <drivers::spi::TransferDev Dev, drivers::bno085::HostControl Host>
+bool BNO085<Dev, Host>::readQuaternion(BNO085_Quat& out) {
     out = cache_.quat;
     const bool updated = cache_.quat_updated;
     cache_.quat_updated = false;
     return updated;
 }
 
-template <drivers::spi::TransferDev Dev>
-bool BNO085<Dev>::readEulerDeg(BNO085_EulerDeg& out) {
+template <drivers::spi::TransferDev Dev, drivers::bno085::HostControl Host>
+bool BNO085<Dev, Host>::readEulerDeg(BNO085_EulerDeg& out) {
     out = quat_to_euler_deg_(cache_.quat);
     const bool updated = cache_.quat_updated;
     cache_.quat_updated = false;
     return updated;
 }
 
-template <drivers::spi::TransferDev Dev>
-bool BNO085<Dev>::readAccel(BNO085_Vec3& out) {
+template <drivers::spi::TransferDev Dev, drivers::bno085::HostControl Host>
+bool BNO085<Dev, Host>::readAccel(BNO085_Vec3& out) {
     out = cache_.accel;
     const bool updated = cache_.accel_updated;
     cache_.accel_updated = false;
     return updated;
 }
 
-template <drivers::spi::TransferDev Dev>
-bool BNO085<Dev>::readGyro(BNO085_Vec3& out) {
+template <drivers::spi::TransferDev Dev, drivers::bno085::HostControl Host>
+bool BNO085<Dev, Host>::readGyro(BNO085_Vec3& out) {
     out = cache_.gyro;
     const bool updated = cache_.gyro_updated;
     cache_.gyro_updated = false;
     return updated;
 }
 
-template <drivers::spi::TransferDev Dev>
-bool BNO085<Dev>::readMag(BNO085_Vec3& out) {
+template <drivers::spi::TransferDev Dev, drivers::bno085::HostControl Host>
+bool BNO085<Dev, Host>::readMag(BNO085_Vec3& out) {
     out = cache_.mag;
     const bool updated = cache_.mag_updated;
     cache_.mag_updated = false;
     return updated;
 }
 
-template <drivers::spi::TransferDev Dev>
-bool BNO085<Dev>::readLinearAccel(BNO085_Vec3& out) {
+template <drivers::spi::TransferDev Dev, drivers::bno085::HostControl Host>
+bool BNO085<Dev, Host>::readLinearAccel(BNO085_Vec3& out) {
     out = cache_.lin_accel;
     const bool updated = cache_.lin_accel_updated;
     cache_.lin_accel_updated = false;
     return updated;
 }
 
-template <drivers::spi::TransferDev Dev>
-bool BNO085<Dev>::readGravity(BNO085_Vec3& out) {
+template <drivers::spi::TransferDev Dev, drivers::bno085::HostControl Host>
+bool BNO085<Dev, Host>::readGravity(BNO085_Vec3& out) {
     out = cache_.gravity;
     const bool updated = cache_.gravity_updated;
     cache_.gravity_updated = false;
@@ -138,64 +191,147 @@ bool BNO085<Dev>::readGravity(BNO085_Vec3& out) {
 // Internal helpers
 // --------------------
 
-template <drivers::spi::TransferDev Dev>
-bool BNO085<Dev>::drain_all_available_() {
-    bool any = false;
-    while (read_one_packet_()) {
-        any = true;
+template <drivers::spi::TransferDev Dev, drivers::bno085::HostControl Host>
+bool BNO085<Dev, Host>::wait_for_hintn_(uint32_t timeout_ms) {
+    for (uint32_t waited_ms = 0; waited_ms < timeout_ms; ++waited_ms) {
+        if (host_.hintn_is_asserted()) {
+            return true;
+        }
+        host_.delay_ms(1);
     }
+    return false;
+}
+
+template <drivers::spi::TransferDev Dev, drivers::bno085::HostControl Host>
+bool BNO085<Dev, Host>::service_ready_packets_(std::size_t max_packets) {
+    bool any = false;
+    std::size_t packets = 0;
+
+    while (packets < max_packets && host_.hintn_is_asserted()) {
+        if (!read_one_packet_()) {
+            return any;
+        }
+        any = true;
+        ++packets;
+    }
+
     return any;
 }
 
-template <drivers::spi::TransferDev Dev>
-bool BNO085<Dev>::read_one_packet_() {
-    ShtpHeader hdr{};
-    if (!read_header_(hdr)) {
+template <drivers::spi::TransferDev Dev, drivers::bno085::HostControl Host>
+bool BNO085<Dev, Host>::sync_startup_() {
+    constexpr uint32_t kStartupWindowMs = 50;
+
+    bool saw_packet = false;
+    uint32_t idle_ms = 0;
+    while (idle_ms < kStartupWindowMs) {
+        if (!host_.hintn_is_asserted()) {
+            host_.delay_ms(1);
+            ++idle_ms;
+            continue;
+        }
+
+        if (!service_ready_packets_(4)) {
+            host_.delay_ms(1);
+            ++idle_ms;
+            continue;
+        }
+
+        saw_packet = true;
+        idle_ms = 0;
+    }
+
+    return saw_packet;
+}
+
+template <drivers::spi::TransferDev Dev, drivers::bno085::HostControl Host>
+bool BNO085<Dev, Host>::drain_all_available_(std::size_t max_packets, bool* hit_limit) {
+    bool any = false;
+    std::size_t packets = 0;
+    while (packets < max_packets && read_one_packet_()) {
+        any = true;
+        ++packets;
+    }
+
+    bool saturated = false;
+    if (packets == max_packets) {
+        saturated = read_one_packet_();
+        any = any || saturated;
+    }
+
+    if (hit_limit != nullptr) {
+        *hit_limit = saturated;
+    }
+
+    return any;
+}
+
+template <drivers::spi::TransferDev Dev, drivers::bno085::HostControl Host>
+bool BNO085<Dev, Host>::read_one_packet_() {
+    std::size_t total_len = 0;
+    if (!read_packet_bytes_(rx_buf_, sizeof(rx_buf_), total_len)) {
         return false;
     }
+
+    ShtpHeader hdr{};
+    const uint16_t raw_len = static_cast<uint16_t>(rx_buf_[0]) |
+                             (static_cast<uint16_t>(rx_buf_[1]) << 8);
+    hdr.length = static_cast<uint16_t>(raw_len & 0x7FFF);
+    hdr.channel = rx_buf_[2];
+    hdr.seq = rx_buf_[3];
+    last_observed_length_ = hdr.length;
+    last_observed_channel_ = hdr.channel;
 
     if (hdr.length < 4) {
+        last_observed_report_id_ = 0;
         return false;
     }
 
-    const std::size_t total_len   = static_cast<std::size_t>(hdr.length);
     const std::size_t payload_len = total_len - 4;
 
     if (payload_len == 0) {
+        last_observed_report_id_ = 0;
         return false;
     }
 
-    if (payload_len > kMaxPacket) {
-        std::size_t remaining = total_len;
-        while (remaining > 0) {
-            const std::size_t chunk = (remaining > sizeof(rx_buf_)) ? sizeof(rx_buf_) : remaining;
-            if (!read_payload_(rx_buf_, chunk)) {
-                return false;
-            }
-            remaining -= chunk;
-        }
-        return true;
-    }
-
-    if (!read_payload_(rx_buf_, total_len)) {
-        return false;
-    }
-
-    const uint16_t raw_len2 = static_cast<uint16_t>(rx_buf_[0]) |
-                              (static_cast<uint16_t>(rx_buf_[1]) << 8);
-    const uint16_t len2 = static_cast<uint16_t>(raw_len2 & 0x7FFF);
-    const uint8_t  ch2  = rx_buf_[2];
-
-    if (len2 != hdr.length || ch2 != hdr.channel) {
-        return true;
-    }
-
+    last_observed_report_id_ = payload_buf_()[0];
     (void)parse_packet_(payload_buf_(), payload_len, hdr.channel);
     return true;
 }
 
-template <drivers::spi::TransferDev Dev>
-bool BNO085<Dev>::read_header_(ShtpHeader& hdr) {
+template <drivers::spi::TransferDev Dev, drivers::bno085::HostControl Host>
+bool BNO085<Dev, Host>::read_packet_bytes_(uint8_t* dst,
+                                           std::size_t capacity,
+                                           std::size_t& total_len_out) {
+    total_len_out = 0;
+
+    // Keep CS asserted while we read the variable-length packet after decoding its header.
+    return spi_.with_chip_selected([&](auto& spi_dev) -> bool {
+        if (!spi_dev.transfer_no_cs(nullptr, dst, kShtpHeaderSize)) {
+            return false;
+        }
+
+        const uint16_t raw_len = static_cast<uint16_t>(dst[0]) |
+                                 (static_cast<uint16_t>(dst[1]) << 8);
+        const uint16_t total_len = static_cast<uint16_t>(raw_len & 0x7FFF);
+
+        if (total_len == 0 || total_len < kShtpHeaderSize || total_len > capacity) {
+            return false;
+        }
+
+        const std::size_t payload_len = static_cast<std::size_t>(total_len) - kShtpHeaderSize;
+        if (payload_len > 0 &&
+            !spi_dev.transfer_no_cs(nullptr, dst + kShtpHeaderSize, payload_len)) {
+            return false;
+        }
+
+        total_len_out = total_len;
+        return true;
+    });
+}
+
+template <drivers::spi::TransferDev Dev, drivers::bno085::HostControl Host>
+bool BNO085<Dev, Host>::read_header_(ShtpHeader& hdr) {
     uint8_t rx[4]{};
     const uint8_t* tx = nullptr;
     if (!spi_.transfer(tx, rx, 4)) {
@@ -212,14 +348,14 @@ bool BNO085<Dev>::read_header_(ShtpHeader& hdr) {
     return (hdr.length != 0);
 }
 
-template <drivers::spi::TransferDev Dev>
-bool BNO085<Dev>::read_payload_(uint8_t* dst, std::size_t n) {
+template <drivers::spi::TransferDev Dev, drivers::bno085::HostControl Host>
+bool BNO085<Dev, Host>::read_payload_(uint8_t* dst, std::size_t n) {
     const uint8_t* tx = nullptr;
     return spi_.transfer(tx, dst, n);
 }
 
-template <drivers::spi::TransferDev Dev>
-bool BNO085<Dev>::write_packet_(uint8_t channel, const uint8_t* payload, std::size_t n) {
+template <drivers::spi::TransferDev Dev, drivers::bno085::HostControl Host>
+bool BNO085<Dev, Host>::write_packet_(uint8_t channel, const uint8_t* payload, std::size_t n) {
     if (n > kMaxPacket) {
         return false;
     }
@@ -248,30 +384,45 @@ bool BNO085<Dev>::write_packet_(uint8_t channel, const uint8_t* payload, std::si
     return spi_.transfer(txbuf, nullptr, 4 + n);
 }
 
-template <drivers::spi::TransferDev Dev>
-bool BNO085<Dev>::verify_product_id_() {
+template <drivers::spi::TransferDev Dev, drivers::bno085::HostControl Host>
+bool BNO085<Dev, Host>::verify_product_id_() {
     product_id_seen_ = false;
+    product_id_poll_packets_ = 0;
+    product_id_poll_saw_packets_ = false;
+    last_observed_channel_ = 0;
+    last_observed_report_id_ = 0;
+    last_observed_length_ = 0;
 
     const uint8_t req[2] = { kSh2_ProductIdRequest, 0x00 };
     if (!write_packet_(kShtpChannel_Sh2Control, req, sizeof(req))) {
+        last_init_status_ = BNO085_InitStatus::ProductIdRequestFailed;
         return false;
     }
 
-    for (int tries = 0; tries < 50; ++tries) {
-        (void)read_one_packet_();
+    for (int tries = 0; tries < 20; ++tries) {
+        if (!wait_for_hintn_(10)) {
+            continue;
+        }
+
+        const bool got_packet = service_ready_packets_(4);
+        if (got_packet) {
+            product_id_poll_saw_packets_ = true;
+            if (product_id_poll_packets_ < 0xFFu) {
+                ++product_id_poll_packets_;
+            }
+        }
 
         if (product_id_seen_) {
             return true;
         }
-
-        spi_.delay_ms(2);
     }
 
+    last_init_status_ = BNO085_InitStatus::ProductIdTimeout;
     return false;
 }
 
-template <drivers::spi::TransferDev Dev>
-bool BNO085<Dev>::enable_reports_(const BNO085_ReportConfig& cfg) {
+template <drivers::spi::TransferDev Dev, drivers::bno085::HostControl Host>
+bool BNO085<Dev, Host>::enable_reports_(const BNO085_ReportConfig& cfg) {
     const uint32_t interval = cfg.interval_us;
 
     auto send_set_feature = [&](uint8_t feature_report_id) -> bool {
@@ -346,8 +497,8 @@ bool BNO085<Dev>::enable_reports_(const BNO085_ReportConfig& cfg) {
     return true;
 }
 
-template <drivers::spi::TransferDev Dev>
-bool BNO085<Dev>::fetch_rotation_qpoint_() {
+template <drivers::spi::TransferDev Dev, drivers::bno085::HostControl Host>
+bool BNO085<Dev, Host>::fetch_rotation_qpoint_() {
     // Read sensor metadata record for rotation vector (FRS type 0xE30B).
     // Metadata record format (rev 3/4) contains Q point 1 in word 7 LSB (signed 16-bit).
     //
@@ -360,6 +511,7 @@ bool BNO085<Dev>::fetch_rotation_qpoint_() {
     req[5] = static_cast<uint8_t>((kFrsMeta_RotationVector >> 8) & 0xFF);
 
     if (!write_packet_(kShtpChannel_Sh2Control, req, sizeof(req))) {
+        last_init_status_ = BNO085_InitStatus::FrsReadRequestFailed;
         return false;
     }
 
@@ -369,7 +521,7 @@ bool BNO085<Dev>::fetch_rotation_qpoint_() {
     for (int tries = 0; tries < 200; ++tries) {
         // Wait for packets to arrive
         if (!read_one_packet_()) {
-            spi_.delay_ms(1);
+            host_.delay_ms(1);
             continue;
         }
 
@@ -400,6 +552,7 @@ bool BNO085<Dev>::fetch_rotation_qpoint_() {
         // status meanings (SH-2 ref):
         // 0 no error, 1 unrecognized type, 2 busy, 3 completed, 5 record empty, 8 device error
         if (status == 1 || status == 5 || status == 8) {
+            last_init_status_ = BNO085_InitStatus::FrsReadError;
             return false;
         }
 
@@ -430,6 +583,7 @@ bool BNO085<Dev>::fetch_rotation_qpoint_() {
     }
 
     if (!have_word7) {
+        last_init_status_ = BNO085_InitStatus::FrsReadTimeout;
         return false;
     }
 
@@ -439,8 +593,8 @@ bool BNO085<Dev>::fetch_rotation_qpoint_() {
     return true;
 }
 
-template <drivers::spi::TransferDev Dev>
-bool BNO085<Dev>::parse_packet_(const uint8_t* pkt, std::size_t n, uint8_t channel) {
+template <drivers::spi::TransferDev Dev, drivers::bno085::HostControl Host>
+bool BNO085<Dev, Host>::parse_packet_(const uint8_t* pkt, std::size_t n, uint8_t channel) {
     (void)n;
 
     if (channel == kShtpChannel_InputReports || channel == kShtpChannel_WakeReports) {
@@ -460,8 +614,8 @@ bool BNO085<Dev>::parse_packet_(const uint8_t* pkt, std::size_t n, uint8_t chann
     return false;
 }
 
-template <drivers::spi::TransferDev Dev>
-bool BNO085<Dev>::parse_command_response_(const uint8_t* pkt, std::size_t n) {
+template <drivers::spi::TransferDev Dev, drivers::bno085::HostControl Host>
+bool BNO085<Dev, Host>::parse_command_response_(const uint8_t* pkt, std::size_t n) {
     if (n == 0) return false;
 
     // We currently only "care" that Product ID Response exists for init,
@@ -469,6 +623,7 @@ bool BNO085<Dev>::parse_command_response_(const uint8_t* pkt, std::size_t n) {
     if (pkt[0] == kSh2_ProductIdResponse) {
         // Minimal validation: expected length is 16 bytes per SH-2 ref,
         // but allow shorter/longer and just accept presence.
+        product_id_seen_ = true;
         (void)n;
         return true;
     }
@@ -477,14 +632,14 @@ bool BNO085<Dev>::parse_command_response_(const uint8_t* pkt, std::size_t n) {
     return false;
 }
 
-template <drivers::spi::TransferDev Dev>
-bool BNO085<Dev>::parse_frs_response_(const uint8_t* /*pkt*/, std::size_t /*n*/) {
+template <drivers::spi::TransferDev Dev, drivers::bno085::HostControl Host>
+bool BNO085<Dev, Host>::parse_frs_response_(const uint8_t* /*pkt*/, std::size_t /*n*/) {
     // FRS parsing is handled in fetch_rotation_qpoint_() which actively reads the stream.
     return true;
 }
 
-template <drivers::spi::TransferDev Dev>
-bool BNO085<Dev>::parse_sensor_report_(const uint8_t* pkt, std::size_t n) {
+template <drivers::spi::TransferDev Dev, drivers::bno085::HostControl Host>
+bool BNO085<Dev, Host>::parse_sensor_report_(const uint8_t* pkt, std::size_t n) {
     if (n < 4) {
         return false;
     }
@@ -590,8 +745,8 @@ bool BNO085<Dev>::parse_sensor_report_(const uint8_t* pkt, std::size_t n) {
     }
 }
 
-template <drivers::spi::TransferDev Dev>
-BNO085_EulerDeg BNO085<Dev>::quat_to_euler_deg_(const BNO085_Quat& q) {
+template <drivers::spi::TransferDev Dev, drivers::bno085::HostControl Host>
+BNO085_EulerDeg BNO085<Dev, Host>::quat_to_euler_deg_(const BNO085_Quat& q) {
     // Standard aerospace yaw-pitch-roll (Z-Y-X) derived from unit quaternion.
     // Assumes q is normalized (SH-2 rotation vector is unit quaternion).
     BNO085_EulerDeg e{};
