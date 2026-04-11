@@ -27,22 +27,35 @@ inline constexpr uint32_t kVescTelemetryPollMs = 100;
 inline constexpr uint32_t kVescFwPollMs = 1000;
 
 // Test-only chip-select GPIO choices on the NUCLEO board headers.
-// Wire your sensors accordingly.
+// Wire the Adafruit BNO085 breakout as follows for SPI driver test mode:
+//   D23/PB3 -> SCL/SCK
+//   D25/PB4 -> SDA/MISO (D25 is across from the D8 label)
+//   D22/PB5 -> DI/MOSI
+//   D33/PB0 -> CS (immediately right of the top-left CN10 pin group)
+//   D32/PA0 -> P0/PS0 (same CN10 area as D33 on the attached ST map)
+//   D34/PE0 -> P1/PS1 (same CN10 area as D33 on the attached ST map)
+//   A3/PB1  -> INT
+//   D72/PB2 -> RST (immediately left of A5; D27 is the same PB2 net)
 inline GPIO_TypeDef* kBaroCsPort = GPIOA;
 inline constexpr uint16_t      kBaroCsPin  = GPIO_PIN_4;
 
 inline GPIO_TypeDef* kImuCsPort  = GPIOB;
 inline constexpr uint16_t      kImuCsPin   = GPIO_PIN_0;
+inline GPIO_TypeDef* kImuPs0Port  = GPIOA;
+inline constexpr uint16_t      kImuPs0Pin   = GPIO_PIN_0;
+inline GPIO_TypeDef* kImuPs1Port  = GPIOE;
+inline constexpr uint16_t      kImuPs1Pin   = GPIO_PIN_0;
 inline GPIO_TypeDef* kImuHintnPort = GPIOB;
 inline constexpr uint16_t      kImuHintnPin = GPIO_PIN_1;
-inline GPIO_TypeDef* kImuWakePort  = GPIOB;
-inline constexpr uint16_t      kImuWakePin  = GPIO_PIN_2;
+inline GPIO_TypeDef* kImuRstPort   = GPIOB;
+inline constexpr uint16_t      kImuRstPin   = GPIO_PIN_2;
 
 // Runtime init for test GPIO only.
 // SPI peripheral init must still be generated and called from CubeMX main().
 inline void initDriverTestChipSelectPins() {
     __HAL_RCC_GPIOA_CLK_ENABLE();
     __HAL_RCC_GPIOB_CLK_ENABLE();
+    __HAL_RCC_GPIOE_CLK_ENABLE();
 
     GPIO_InitTypeDef init{};
     init.Pull  = GPIO_NOPULL;
@@ -57,11 +70,20 @@ inline void initDriverTestChipSelectPins() {
     HAL_GPIO_Init(kImuCsPort, &init);
     HAL_GPIO_WritePin(kImuCsPort, kImuCsPin, GPIO_PIN_SET);
 
-    init.Pin = kImuWakePin;
-    HAL_GPIO_Init(kImuWakePort, &init);
-    HAL_GPIO_WritePin(kImuWakePort, kImuWakePin, GPIO_PIN_SET);
+    init.Pin = kImuPs0Pin;
+    HAL_GPIO_Init(kImuPs0Port, &init);
+    HAL_GPIO_WritePin(kImuPs0Port, kImuPs0Pin, GPIO_PIN_SET);
+
+    init.Pin = kImuPs1Pin;
+    HAL_GPIO_Init(kImuPs1Port, &init);
+    HAL_GPIO_WritePin(kImuPs1Port, kImuPs1Pin, GPIO_PIN_SET);
+
+    init.Pin = kImuRstPin;
+    HAL_GPIO_Init(kImuRstPort, &init);
+    HAL_GPIO_WritePin(kImuRstPort, kImuRstPin, GPIO_PIN_SET);
 
     init.Mode = GPIO_MODE_INPUT;
+    init.Pull = GPIO_PULLUP;
     init.Pin = kImuHintnPin;
     HAL_GPIO_Init(kImuHintnPort, &init);
 }

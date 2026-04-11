@@ -152,6 +152,30 @@ cmake -S . -B build \
 cmake --build build
 `
 
+For the Adafruit BNO085 breakout in SPI mode, wire the NUCLEO-H723ZG as follows:
+
+- `3.3V` -> `VIN`
+- `GND` -> `GND`
+- `D23 / PB3` -> `SCL / SCK`
+- `D22 / PB5` -> `DI / MOSI`
+- `D25 / PB4` -> `SDA / MISO`
+- `D33 / PB0` -> `CS`
+- `D32 / PA0` -> `P0 / PS0`
+- `D34 / PE0` -> `P1 / PS1`
+- `A3 / PB1` -> `INT`
+- `D72 / PB2` -> `RST`
+
+Notes:
+
+- `D27` is also `PB2`, so it is an acceptable alternate breakout point for `RST`; this test setup uses `D72`.
+- `D25` is across from the `D8` label on the Nucleo pin map.
+- `D33` is immediately right of the top-left `CN10` pin group.
+- `D32`, `D33`, and `D34` sit together in the same `CN10` area on the attached ST Nucleo pin map, which is why this test harness uses `D32/PA0` and `D34/PE0` to drive the breakout's `P0/P1` SPI mode straps high.
+- `D72` is immediately left of `A5`.
+- In this test harness, `P0` and `P1` are actively driven high by the Nucleo on `D32/PA0` and `D34/PE0` to select SPI mode.
+- Leave `BT` unconnected unless you intentionally want bootloader mode.
+- The BNO085 driver test path now uses the vendored CEVA SH-2 stack in `firmware/third_party/ceva-sh2` plus a local STM32 SPI HAL adapter.
+
 ### Example: VESC telemetry hardware driver test
 
 `

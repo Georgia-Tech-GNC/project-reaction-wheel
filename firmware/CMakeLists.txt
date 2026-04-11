@@ -1,5 +1,11 @@
 cmake_minimum_required(VERSION 3.15)
 
+# Default to the local ARM GCC toolchain for direct firmware builds.
+# Respect an explicitly provided toolchain file or preselected compiler.
+if(NOT DEFINED CMAKE_TOOLCHAIN_FILE AND NOT DEFINED CMAKE_C_COMPILER)
+    set(CMAKE_TOOLCHAIN_FILE "${CMAKE_CURRENT_SOURCE_DIR}/gcc-arm-none-eabi.cmake" CACHE FILEPATH "Toolchain file")
+endif()
+
 # Project
 project(reaction_wheel_fw C CXX ASM)
 
@@ -96,6 +102,7 @@ endif()
 
 target_include_directories(${PROJECT_NAME}.elf PRIVATE
     ${CMAKE_SOURCE_DIR}
+    third_party/ceva-sh2
 
     autogen_STM32/Core/Inc
     autogen_STM32/Drivers/STM32H7xx_HAL_Driver/Inc
@@ -120,4 +127,8 @@ target_include_directories(${PROJECT_NAME}.elf PRIVATE
 
 target_sources(${PROJECT_NAME}.elf PRIVATE
     drivers/compile_checks.cpp
+    third_party/ceva-sh2/sh2.c
+    third_party/ceva-sh2/sh2_SensorValue.c
+    third_party/ceva-sh2/sh2_util.c
+    third_party/ceva-sh2/shtp.c
 )

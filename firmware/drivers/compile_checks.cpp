@@ -4,7 +4,6 @@
 #include <cstring>
 
 #include "drivers/spi_concepts.hpp"
-#include "drivers/BNO085.hpp"
 #include "drivers/BMP390.hpp"
 #include "drivers/Vesc.hpp"
 
@@ -26,26 +25,6 @@ struct DummySpiDev {
     }
     void delay_ms(uint32_t ms) { (void)ms; }
 };
-
-struct DummyHostControl {
-    void delay_ms(uint32_t ms) { (void)ms; }
-    bool hintn_is_asserted() const { return true; }
-    void set_wake(bool high) { (void)high; }
-};
-
-static void bno085_compile_smoke_test() {
-    DummySpiDev dev{};
-    DummyHostControl host{};
-
-    drivers::BNO085_ReportConfig cfg{};
-    drivers::BNO085<DummySpiDev, DummyHostControl> imu(dev, host);
-
-    (void)imu.initialize(cfg);
-    (void)imu.service();
-
-    drivers::BNO085_Quat q{};
-    (void)imu.readQuaternion(q);
-}
 
 static void bmp390_compile_smoke_test() {
     DummySpiDev dev{};
