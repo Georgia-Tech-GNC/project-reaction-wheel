@@ -34,6 +34,8 @@ public:
     bool send_payload(std::span<const uint8_t> payload);
     bool recv_payload(uint8_t* out, std::size_t out_cap, std::size_t& out_len);
     VescUartTransportStats stats() const;
+    std::size_t debug_pending_rx_bytes() const;
+    std::size_t debug_copy_rx_prefix(uint8_t* out, std::size_t out_cap) const;
 
 private:
     void pump_rx_bytes_();

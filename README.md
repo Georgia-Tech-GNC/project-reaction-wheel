@@ -127,6 +127,12 @@ Currently supported modes are:
 - `
   driver_test_bno085
   ` — BNO085 hardware driver bring-up mode
+- `
+  driver_test_vesc_telemetry
+  ` — VESC UART firmware + telemetry bring-up mode
+- `
+  driver_test_vesc_current
+  ` — VESC UART current-command bring-up mode
 
 ### Example: BMP390 hardware driver test
 
@@ -143,6 +149,24 @@ cmake --build build
 cmake -S . -B build \
   -DCMAKE_TOOLCHAIN_FILE=gcc-arm-none-eabi.cmake \
   -DAPP_MODE=driver_test_bno085
+cmake --build build
+`
+
+### Example: VESC telemetry hardware driver test
+
+`
+cmake -S . -B build \
+  -DCMAKE_TOOLCHAIN_FILE=gcc-arm-none-eabi.cmake \
+  -DAPP_MODE=driver_test_vesc_telemetry
+cmake --build build
+`
+
+### Example: VESC current-command hardware driver test
+
+`
+cmake -S . -B build \
+  -DCMAKE_TOOLCHAIN_FILE=gcc-arm-none-eabi.cmake \
+  -DAPP_MODE=driver_test_vesc_current
 cmake --build build
 `
 

@@ -8,6 +8,7 @@
 #include "platform/stm32h7/stm32h7_vesc_uart_transport.hpp"
 #include "nucleo_h723_test_config.hpp"
 
+#include <array>
 #include <cstdio>
 
 namespace {
@@ -68,6 +69,29 @@ static void print_values(const Values& vals) {
                 static_cast<unsigned>(vals.fault_code));
 }
 
+static void print_rx_debug_prefix(VescUartTransport& transport) {
+    std::array<uint8_t, 16> prefix{};
+    const std::size_t pending = transport.debug_pending_rx_bytes();
+    const std::size_t prefix_len = transport.debug_copy_rx_prefix(prefix.data(), prefix.size());
+
+    std::printf("[VESC] RX pending=%lu prefix=",
+                static_cast<unsigned long>(pending));
+    if (prefix_len == 0) {
+        std::printf("<empty>");
+    } else {
+        for (std::size_t i = 0; i < prefix_len; ++i) {
+            std::printf("%02X", static_cast<unsigned>(prefix[i]));
+            if ((i + 1) != prefix_len) {
+                std::printf(" ");
+            }
+        }
+        if (pending > prefix_len) {
+            std::printf(" ...");
+        }
+    }
+    std::printf("\r\n");
+}
+
 static void print_banner(const char* mode_name) {
     std::printf("\r\n=== %s starting ===\r\n", mode_name);
     std::printf("[VESC] Bench UART: %s TX=PB6 (D1) RX=PB7 (D0) @ %lu baud\r\n",
@@ -117,6 +141,7 @@ static void run_vesc_test(bool command_current) {
     uint32_t last_values_request_ms = 0;
     uint32_t last_cmd_send_ms = 0;
     uint32_t last_phase_ms = 0;
+    uint32_t last_rx_debug_bytes = 0;
     bool fw_seen = false;
     bool values_seen = false;
     CommandPhase phase = CommandPhase::Zero;
@@ -129,12 +154,16 @@ static void run_vesc_test(bool command_current) {
 
         if ((now_ms - last_fw_request_ms) >= app::test::kVescFwPollMs) {
             last_fw_request_ms = now_ms;
-            (void)vesc.request_firmware();
+            if (!vesc.request_firmware()) {
+                std::printf("[VESC] WARN: firmware request send failed\r\n");
+            }
         }
 
         if ((now_ms - last_values_request_ms) >= app::test::kVescTelemetryPollMs) {
             last_values_request_ms = now_ms;
-            (void)vesc.request_values();
+            if (!vesc.request_values()) {
+                std::printf("[VESC] WARN: values request send failed\r\n");
+            }
         }
 
         FirmwareInfo fw{};
@@ -191,7 +220,15 @@ static void run_vesc_test(bool command_current) {
             } else if (!values_seen) {
                 std::printf("[VESC] Stage: waiting for telemetry response\r\n");
             }
-            print_transport_stats(transport.stats());
+            const VescUartTransportStats stats = transport.stats();
+            print_transport_stats(stats);
+
+            if (!fw_seen && stats.rx_bytes > 0) {
+                if (stats.rx_frames_ok == 0 || stats.rx_bytes != last_rx_debug_bytes) {
+                    print_rx_debug_prefix(transport);
+                    last_rx_debug_bytes = stats.rx_bytes;
+                }
+            }
         }
 
         vTaskDelayUntil(&last_wake, kServicePeriod);

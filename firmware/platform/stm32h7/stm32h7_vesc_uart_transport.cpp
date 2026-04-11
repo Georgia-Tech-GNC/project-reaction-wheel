@@ -212,6 +212,20 @@ VescUartTransportStats VescUartTransport::stats() const {
     return stats_;
 }
 
+std::size_t VescUartTransport::debug_pending_rx_bytes() const {
+    return rx_size_;
+}
+
+std::size_t VescUartTransport::debug_copy_rx_prefix(uint8_t* out, std::size_t out_cap) const {
+    if (out == nullptr || out_cap == 0) {
+        return 0;
+    }
+
+    const std::size_t copy_len = std::min(rx_size_, out_cap);
+    std::memcpy(out, rx_buf_.data(), copy_len);
+    return copy_len;
+}
+
 bool init_nucleo_vesc_test_uart_usart1(uint32_t baud_rate) {
     RCC_PeriphCLKInitTypeDef periph_clk{};
     periph_clk.PeriphClockSelection = RCC_PERIPHCLK_USART1;
