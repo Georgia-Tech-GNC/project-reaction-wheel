@@ -48,6 +48,7 @@ file(GLOB SOURCES
     drivers/*.cpp
     utils/*.c
     utils/*.cpp
+    thirdparty/fatfs/*.c
 )
 
 # Build target
