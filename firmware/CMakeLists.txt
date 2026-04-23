@@ -60,7 +60,7 @@ file(GLOB SOURCES
 
     app/*.c
     app/*.cpp
-    app/test/*.cpp
+    app/baremetal_test/*.cpp
 
     app/tasks/flight/*.cpp
     app/tasks/test/*.cpp
@@ -115,7 +115,7 @@ target_include_directories(${PROJECT_NAME}.elf PRIVATE
     autogen_STM32/Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2
 
     app
-    app/test
+    app/baremetal_test
     app/tasks/flight
     app/tasks/test
     os
