@@ -3,11 +3,10 @@
 #include <cstdint>
 
 enum class FlightState : uint8_t {
-    IDLE = 0,
-    ARMED = 1,
-    ASCENT = 2,
-    UNCONTROLLED_ASCENT = 3,
-    CHUTE = 4,
-    LANDED = 5,
-    TEST = 6,
+    Idle = 0,
+    Armed = 1,
+    Ascent = 2,
+    Recovery = 3,
+    NoControl = 4,
+    Landed = 5,
 };
