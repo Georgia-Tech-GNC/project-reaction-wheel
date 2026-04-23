@@ -8,19 +8,6 @@ namespace {
 RocketState g_flightData{};
 SemaphoreHandle_t g_flightDataMutex{nullptr};
 
-bool lockFlightData() {
-    configASSERT(g_flightDataMutex != nullptr);
-
-    const BaseType_t ok = xSemaphoreTake(g_flightDataMutex, portMAX_DELAY);
-    return ok == pdTRUE;
-}
-
-void unlockFlightData() {
-    configASSERT(g_flightDataMutex != nullptr);
-
-    (void)xSemaphoreGive(g_flightDataMutex);
-}
-
 } // namespace
 
 bool flightDataInit() {
@@ -31,32 +18,50 @@ bool flightDataInit() {
         }
     }
 
-    if (!lockFlightData()) {
+    configASSERT(g_flightDataMutex != nullptr);
+
+    if (xSemaphoreTake(g_flightDataMutex, portMAX_DELAY) != pdTRUE) {
         return false;
     }
 
     g_flightData = RocketState{};
-    unlockFlightData();
+    xSemaphoreGive(g_flightDataMutex);
     return true;
 }
 
 bool flightDataReadSnapshot(RocketState& out) {
-    if (!lockFlightData()) {
+    configASSERT(g_flightDataMutex != nullptr);
+
+    if (xSemaphoreTake(g_flightDataMutex, portMAX_DELAY) != pdTRUE) {
         return false;
     }
 
     out = g_flightData;
-    unlockFlightData();
+    xSemaphoreGive(g_flightDataMutex);
     return true;
 }
 
 bool flightDataSetFlightState(FlightState state) {
-    if (!lockFlightData()) {
+    configASSERT(g_flightDataMutex != nullptr);
+
+    if (xSemaphoreTake(g_flightDataMutex, portMAX_DELAY) != pdTRUE) {
         return false;
     }
 
     g_flightData.flightState = state;
-    unlockFlightData();
+    xSemaphoreGive(g_flightDataMutex);
+    return true;
+}
+
+bool flightDataGetFlightState(FlightState& state) {
+    configASSERT(g_flightDataMutex != nullptr);
+
+    if (xSemaphoreTake(g_flightDataMutex, portMAX_DELAY) != pdTRUE) {
+        return false;
+    }
+
+    state = g_flightData.flightState;
+    xSemaphoreGive(g_flightDataMutex);
     return true;
 }
 
@@ -65,7 +70,9 @@ bool flightDataUpdateImu(float rollRateRadS,
                          float pitchDeg,
                          float yawDeg,
                          uint32_t updateUs) {
-    if (!lockFlightData()) {
+    configASSERT(g_flightDataMutex != nullptr);
+
+    if (xSemaphoreTake(g_flightDataMutex, portMAX_DELAY) != pdTRUE) {
         return false;
     }
 
@@ -74,7 +81,7 @@ bool flightDataUpdateImu(float rollRateRadS,
     g_flightData.pitchDeg = pitchDeg;
     g_flightData.yawDeg = yawDeg;
     g_flightData.lastImuUpdateUs = updateUs;
-    unlockFlightData();
+    xSemaphoreGive(g_flightDataMutex);
     return true;
 }
 
@@ -83,7 +90,9 @@ bool flightDataUpdateBaro(float pressurePa,
                           float altitudeM,
                           float maxAltitudeM,
                           uint32_t updateUs) {
-    if (!lockFlightData()) {
+    configASSERT(g_flightDataMutex != nullptr);
+
+    if (xSemaphoreTake(g_flightDataMutex, portMAX_DELAY) != pdTRUE) {
         return false;
     }
 
@@ -92,7 +101,7 @@ bool flightDataUpdateBaro(float pressurePa,
     g_flightData.altitudeM = altitudeM;
     g_flightData.maxAltitudeM = maxAltitudeM;
     g_flightData.lastBaroUpdateUs = updateUs;
-    unlockFlightData();
+    xSemaphoreGive(g_flightDataMutex);
     return true;
 }
 
@@ -103,7 +112,9 @@ bool flightDataUpdateControl(float tauCmdNm,
                              float wheelSpeedRadS,
                              uint32_t controlDtUs,
                              uint32_t controlStartUs) {
-    if (!lockFlightData()) {
+    configASSERT(g_flightDataMutex != nullptr);
+
+    if (xSemaphoreTake(g_flightDataMutex, portMAX_DELAY) != pdTRUE) {
         return false;
     }
 
@@ -114,6 +125,6 @@ bool flightDataUpdateControl(float tauCmdNm,
     g_flightData.wheelSpeedRadS = wheelSpeedRadS;
     g_flightData.controlDtUs = controlDtUs;
     g_flightData.lastControlStartUs = controlStartUs;
-    unlockFlightData();
+    xSemaphoreGive(g_flightDataMutex);
     return true;
 }

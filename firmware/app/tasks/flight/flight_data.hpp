@@ -26,6 +26,13 @@ bool flightDataReadSnapshot(RocketState& out);
 bool flightDataSetFlightState(FlightState state);
 
 /**
+ * @brief Read the current published flight state.
+ * @param[out] state Current flight state.
+ * @return True on success, false on failure.
+ */
+bool flightDataGetFlightState(FlightState& state);
+
+/**
  * @brief Publish the latest IMU-derived shared state.
  * @param rollRateRadS Latest roll rate.
  * @param rollDeg Latest roll angle.
