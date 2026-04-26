@@ -9,6 +9,7 @@ void createApplicationTasks(void) {
     TaskHandle_t supervisor = createSupervisorTask();
     createControlTask(supervisor);
     createImuTask(supervisor);
+    createBaroTask(supervisor);
 
 #elif APP_MODE == APP_MODE_DRIVER_TEST_BMP390
     createDriverTestBaroTask();
