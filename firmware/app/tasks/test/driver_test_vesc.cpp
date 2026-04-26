@@ -24,7 +24,7 @@ namespace
 
     constexpr uint32_t kStackWords = 3072;
     constexpr UBaseType_t kPriority = 2;
-    constexpr TickType_t kServicePeriod = pdMS_TO_TICKS(10);
+    constexpr TickType_t kServicePeriod = pdMS_TO_TICKS(1);
     constexpr TickType_t kDiagPeriod = pdMS_TO_TICKS(1000);
     constexpr TickType_t kRetryDelay = pdMS_TO_TICKS(1000);
 
@@ -155,6 +155,7 @@ namespace
             std::printf("[VESC] Driver armed for current-command mode\r\n");
         }
 
+        std::printf("[VESC] Test task initialized, starting main loop...\\r\\n");
         TickType_t last_wake = xTaskGetTickCount();
         TickType_t last_diag = last_wake;
         uint32_t last_fw_request_ms = 0;
@@ -171,11 +172,13 @@ namespace
             const TickType_t now_ticks = xTaskGetTickCount();
             const uint32_t now_ms = now_ms_from_ticks(now_ticks);
 
-            (void)vesc.service_rx();
+            const bool rx_updated = vesc.service_rx();
 
             if ((now_ms - last_fw_request_ms) >= app::test::kVescFwPollMs)
             {
                 last_fw_request_ms = now_ms;
+                std::printf("[VESC] Sending firmware request at %lu ms\r\n", 
+                           static_cast<unsigned long>(now_ms));
                 if (!vesc.request_firmware())
                 {
                     std::printf("[VESC] WARN: firmware request send failed\r\n");
@@ -185,6 +188,8 @@ namespace
             if ((now_ms - last_values_request_ms) >= app::test::kVescTelemetryPollMs)
             {
                 last_values_request_ms = now_ms;
+                std::printf("[VESC] Sending values request at %lu ms\r\n", 
+                           static_cast<unsigned long>(now_ms));
                 if (!vesc.request_values())
                 {
                     std::printf("[VESC] WARN: values request send failed\r\n");

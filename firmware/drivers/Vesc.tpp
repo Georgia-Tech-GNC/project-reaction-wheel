@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <span>
+#include <cstdio>
 
 namespace drivers {
 
@@ -12,21 +13,35 @@ Vesc<Transport, Spec>::Vesc(Transport& transport, Config cfg)
 template <vesc::Transport Transport, vesc::Spec Spec>
 bool Vesc<Transport, Spec>::service_rx() {
     bool updated = false;
+    static uint32_t call_count = 0;
+    ++call_count;
+    
+    if ((call_count % 100) == 0) {
+        std::printf("[VESC] service_rx: entering (call_count=%lu)\\r\\n", 
+                   static_cast<unsigned long>(call_count));
+    }
 
     while (true) {
         std::size_t out_len = 0;
+        // std::printf("[VESC] Before break");
         if (!transport_.recv_payload(rx_buf_.data(), rx_buf_.size(), out_len)) {
             break;
         }
+        // std::printf("[VESC] After break");
 
         if (out_len == 0 || out_len > rx_buf_.size()) {
             continue;
         }
+        // std::printf("[VESC] After continue");
 
         const std::span<const uint8_t> payload(rx_buf_.data(), out_len);
+        std::printf("[VESC] service_rx: Received payload, cmd_id=0x%02X, len=%lu\\r\\n",
+                   static_cast<unsigned>(payload[0]),
+                   static_cast<unsigned long>(out_len));
 
         if (payload[0] == Spec::kFwVersionPacketId) {
             FirmwareInfo parsed{};
+            
             if (Spec::parse_fw_version(payload, parsed)) {
                 fw_ = parsed;
                 fw_updated_ = true;
