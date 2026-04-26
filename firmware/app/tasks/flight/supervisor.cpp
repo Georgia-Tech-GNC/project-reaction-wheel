@@ -29,9 +29,10 @@ struct Supervised {
 };
 
 // add more supervised tasks here when needed
-static std::array<Supervised, 2> supervised = {{
+static std::array<Supervised, 3> supervised = {{
   { SPR_NOTIFY_CONTROL_BIT, "control", freshnessWindow, 0 },
   { SPR_NOTIFY_IMU_BIT,     "imu",     freshnessWindow, 0 },
+  { SPR_NOTIFY_BARO_BIT,    "baro",    freshnessWindow, 0 },
 }};
 
 const char* processStateString(PreflightProcessState state) {
