@@ -110,8 +110,7 @@ bool flightDataUpdateControl(float tauCmdNm,
                              float motorCurrentCmdA,
                              float busVoltageV,
                              float wheelSpeedRadS,
-                             uint32_t controlDtUs,
-                             uint32_t controlStartUs) {
+                             uint32_t controlDtUs) {
     configASSERT(g_flightDataMutex != nullptr);
 
     if (xSemaphoreTake(g_flightDataMutex, portMAX_DELAY) != pdTRUE) {
@@ -124,7 +123,6 @@ bool flightDataUpdateControl(float tauCmdNm,
     g_flightData.busVoltageV = busVoltageV;
     g_flightData.wheelSpeedRadS = wheelSpeedRadS;
     g_flightData.controlDtUs = controlDtUs;
-    g_flightData.lastControlStartUs = controlStartUs;
     xSemaphoreGive(g_flightDataMutex);
     return true;
 }

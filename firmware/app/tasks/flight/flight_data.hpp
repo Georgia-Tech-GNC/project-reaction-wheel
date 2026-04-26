@@ -70,7 +70,6 @@ bool flightDataUpdateBaro(float pressurePa,
  * @param busVoltageV Latest ESC bus voltage.
  * @param wheelSpeedRadS Latest wheel speed.
  * @param controlDtUs Measured control update interval.
- * @param controlStartUs Timestamp of the control cycle start.
  * @return True on success, false on failure.
  */
 bool flightDataUpdateControl(float tauCmdNm,
@@ -78,5 +77,4 @@ bool flightDataUpdateControl(float tauCmdNm,
                              float motorCurrentCmdA,
                              float busVoltageV,
                              float wheelSpeedRadS,
-                             uint32_t controlDtUs,
-                             uint32_t controlStartUs);
+                             uint32_t controlDtUs);

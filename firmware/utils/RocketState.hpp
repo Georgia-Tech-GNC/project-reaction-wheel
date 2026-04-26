@@ -25,5 +25,4 @@ struct RocketState {
     float tauCmdNm{0.0f};
     float motorCurrentCmdA{0.0f};
     uint32_t controlDtUs{0};
-    uint32_t lastControlStartUs{0};
 };
