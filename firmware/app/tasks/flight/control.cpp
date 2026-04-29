@@ -2,7 +2,7 @@
 #include "utils/time.hpp"
 #include <cstdio>
 
-const TickType_t period = frequencyToTickPeriod(100);
+const TickType_t period = FLIGHT_TASK_CONTROL_PERIOD;
 
 static void controlTask(void* pvParameters) {
   auto supervisorHandle = static_cast<TaskHandle_t>(pvParameters);
