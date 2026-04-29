@@ -16,7 +16,7 @@
 #include <cstring>
 
 // update these as needed
-constexpr TickType_t period = frequencyToTickPeriod(10);
+const TickType_t period = frequencyToTickPeriod(10);
 constexpr TickType_t freshnessWindow = pdMS_TO_TICKS(100);
 constexpr uint32_t consoleRxTimeoutMs = 0;
 constexpr uint32_t consoleTxTimeoutMs = 100;

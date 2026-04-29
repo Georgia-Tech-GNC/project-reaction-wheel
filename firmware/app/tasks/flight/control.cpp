@@ -2,7 +2,7 @@
 #include "utils/time.hpp"
 #include <cstdio>
 
-constexpr TickType_t period = frequencyToTickPeriod(100);
+const TickType_t period = frequencyToTickPeriod(100);
 
 static void controlTask(void* pvParameters) {
   auto supervisorHandle = static_cast<TaskHandle_t>(pvParameters);
