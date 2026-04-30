@@ -176,35 +176,35 @@ bool BNO085::readQuaternion(Quaternion& out) {
     return updated;
 }
 
-bool BNO085::readAccel(BNO085_Vec3& out) {
+bool BNO085::readAccel(Vector3& out) {
     out = cache_.accel;
     const bool updated = cache_.accel_updated;
     cache_.accel_updated = false;
     return updated;
 }
 
-bool BNO085::readGyro(BNO085_Vec3& out) {
+bool BNO085::readGyro(Vector3& out) {
     out = cache_.gyro;
     const bool updated = cache_.gyro_updated;
     cache_.gyro_updated = false;
     return updated;
 }
 
-bool BNO085::readMag(BNO085_Vec3& out) {
+bool BNO085::readMag(Vector3& out) {
     out = cache_.mag;
     const bool updated = cache_.mag_updated;
     cache_.mag_updated = false;
     return updated;
 }
 
-bool BNO085::readLinearAccel(BNO085_Vec3& out) {
+bool BNO085::readLinearAccel(Vector3& out) {
     out = cache_.lin_accel;
     const bool updated = cache_.lin_accel_updated;
     cache_.lin_accel_updated = false;
     return updated;
 }
 
-bool BNO085::readGravity(BNO085_Vec3& out) {
+bool BNO085::readGravity(Vector3& out) {
     out = cache_.gravity;
     const bool updated = cache_.gravity_updated;
     cache_.gravity_updated = false;

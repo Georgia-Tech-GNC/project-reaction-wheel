@@ -67,6 +67,7 @@ bool flightDataGetFlightState(FlightState& state) {
 
 bool flightDataUpdateImu(float rollRateRadS,
                          const Quaternion& attitude,
+                         const Vector3& accelMps2,
                          uint32_t updateUs) {
     configASSERT(g_flightDataMutex != nullptr);
 
@@ -76,6 +77,7 @@ bool flightDataUpdateImu(float rollRateRadS,
 
     g_flightData.rollRateRadS = rollRateRadS;
     g_flightData.attitude = attitude;
+    g_flightData.accelMps2 = accelMps2;
     g_flightData.lastImuUpdateUs = updateUs;
     xSemaphoreGive(g_flightDataMutex);
     return true;

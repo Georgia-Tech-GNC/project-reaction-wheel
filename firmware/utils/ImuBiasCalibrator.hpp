@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-#include "drivers/BNO085.hpp"
+#include "Vector3.hpp"
 
 enum class ImuBiasCalibratorInitStatus : uint8_t {
     Ok = 0,
@@ -26,8 +26,8 @@ public:
     bool initialize();
     void reset();
     void beginCalibration();
-    bool addSample(const drivers::BNO085_Vec3& gyroRadS,
-                   const drivers::BNO085_Vec3& accelMps2);
+    bool addSample(const Vector3& gyroRadS,
+                   const Vector3& accelMps2);
 
     bool isInitialized() const;
     bool calibrationInProgress() const;
@@ -38,8 +38,8 @@ public:
     uint32_t requiredConvergedWindows() const;
     uint32_t convergedWindowCount() const;
 
-    const drivers::BNO085_Vec3& gyroBiasRadS() const;
-    const drivers::BNO085_Vec3& accelBaselineMps2() const;
+    const Vector3& gyroBiasRadS() const;
+    const Vector3& accelBaselineMps2() const;
 
     ImuBiasCalibratorInitStatus initStatus() const;
     ImuBiasCalibratorSampleStatus lastSampleStatus() const;
@@ -47,27 +47,27 @@ public:
 private:
     struct WindowStats {
         uint32_t sampleCount{0};
-        drivers::BNO085_Vec3 gyroSum{};
-        drivers::BNO085_Vec3 accelSum{};
-        drivers::BNO085_Vec3 gyroMin{};
-        drivers::BNO085_Vec3 gyroMax{};
-        drivers::BNO085_Vec3 accelMin{};
-        drivers::BNO085_Vec3 accelMax{};
+        Vector3 gyroSum{};
+        Vector3 accelSum{};
+        Vector3 gyroMin{};
+        Vector3 gyroMax{};
+        Vector3 accelMin{};
+        Vector3 accelMax{};
         bool hasFirstSample{false};
     };
 
-    static float accelMagnitude(const drivers::BNO085_Vec3& accelMps2);
+    static float accelMagnitude(const Vector3& accelMps2);
     static float axisSpread(float minValue, float maxValue);
     static float axisDelta(float lhs, float rhs);
-    static drivers::BNO085_Vec3 computeMean(const drivers::BNO085_Vec3& sum, uint32_t sampleCount);
+    static Vector3 computeMean(const Vector3& sum, uint32_t sampleCount);
 
     void invalidateInitialization();
     void resetWindow();
     bool finalizeWindow();
-    bool windowPassesStabilityChecks(const drivers::BNO085_Vec3& meanGyro,
-                                     const drivers::BNO085_Vec3& meanAccel) const;
-    bool windowPassesConvergenceChecks(const drivers::BNO085_Vec3& meanGyro,
-                                       const drivers::BNO085_Vec3& meanAccel) const;
+    bool windowPassesStabilityChecks(const Vector3& meanGyro,
+                                     const Vector3& meanAccel) const;
+    bool windowPassesConvergenceChecks(const Vector3& meanGyro,
+                                       const Vector3& meanAccel) const;
 
     uint32_t windowSampleCount_{50};
     uint32_t requiredConvergedWindows_{4};
@@ -76,10 +76,10 @@ private:
     uint32_t convergedWindowCount_{0};
     bool hasPreviousAcceptedWindow_{false};
     WindowStats currentWindow_{};
-    drivers::BNO085_Vec3 previousAcceptedGyroMean_{};
-    drivers::BNO085_Vec3 previousAcceptedAccelMean_{};
-    drivers::BNO085_Vec3 gyroBiasRadS_{};
-    drivers::BNO085_Vec3 accelBaselineMps2_{};
+    Vector3 previousAcceptedGyroMean_{};
+    Vector3 previousAcceptedAccelMean_{};
+    Vector3 gyroBiasRadS_{};
+    Vector3 accelBaselineMps2_{};
     ImuBiasCalibratorInitStatus initStatus_{ImuBiasCalibratorInitStatus::NotInitialized};
     ImuBiasCalibratorSampleStatus lastSampleStatus_{ImuBiasCalibratorSampleStatus::NotInitialized};
 };

@@ -5,6 +5,7 @@
 #include "utils/FlightState.hpp"
 #include "utils/Quaternion.hpp"
 #include "utils/RocketState.hpp"
+#include "utils/Vector3.hpp"
 
 /**
  * @brief Initialize the shared flight-data store and its mutex.
@@ -37,11 +38,13 @@ bool flightDataGetFlightState(FlightState& state);
  * @brief Publish the latest IMU-derived shared state.
  * @param rollRateRadS Latest roll rate.
  * @param attitude Latest attitude quaternion.
+ * @param accelMps2 Latest acceleration.
  * @param updateUs Timestamp of the IMU update.
  * @return True on success, false on failure.
  */
 bool flightDataUpdateImu(float rollRateRadS,
                          const Quaternion& attitude,
+                         const Vector3& accelMps2,
                          uint32_t updateUs);
 
 /**

@@ -4,6 +4,7 @@
 #include <cstdint>
 
 #include "utils/Quaternion.hpp"
+#include "utils/Vector3.hpp"
 
 namespace platform::stm32h7 {
 class Bno085Sh2Hal;
@@ -13,8 +14,6 @@ struct sh2_AsyncEvent;
 struct sh2_SensorEvent;
 
 namespace drivers {
-
-struct BNO085_Vec3 { float x{0}, y{0}, z{0}; };
 
 struct BNO085_ReportConfig {
     uint32_t interval_us{2000};
@@ -49,11 +48,11 @@ public:
     bool dataReady() const;
 
     bool readQuaternion(Quaternion& out);
-    bool readAccel(BNO085_Vec3& out);
-    bool readGyro(BNO085_Vec3& out);
-    bool readMag(BNO085_Vec3& out);
-    bool readLinearAccel(BNO085_Vec3& out);
-    bool readGravity(BNO085_Vec3& out);
+    bool readAccel(Vector3& out);
+    bool readGyro(Vector3& out);
+    bool readMag(Vector3& out);
+    bool readLinearAccel(Vector3& out);
+    bool readGravity(Vector3& out);
 
     BNO085_InitStatus lastInitStatus() const { return last_init_status_; }
     const char* lastInitStage() const { return last_init_stage_; }
@@ -95,19 +94,19 @@ private:
         Quaternion quat{};
 
         bool accel_updated{false};
-        BNO085_Vec3 accel{};
+        Vector3 accel{};
 
         bool gyro_updated{false};
-        BNO085_Vec3 gyro{};
+        Vector3 gyro{};
 
         bool mag_updated{false};
-        BNO085_Vec3 mag{};
+        Vector3 mag{};
 
         bool lin_accel_updated{false};
-        BNO085_Vec3 lin_accel{};
+        Vector3 lin_accel{};
 
         bool gravity_updated{false};
-        BNO085_Vec3 gravity{};
+        Vector3 gravity{};
     } cache_{};
 };
 

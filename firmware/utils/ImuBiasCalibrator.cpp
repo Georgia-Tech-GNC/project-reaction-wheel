@@ -1,18 +1,9 @@
 #include "ImuBiasCalibrator.hpp"
 
+#include "config.hpp"
+
 #include <algorithm>
 #include <cmath>
-
-namespace {
-
-constexpr float kGyroWindowSpreadLimitRadS = 0.05f;
-constexpr float kAccelWindowSpreadLimitMps2 = 0.30f;
-constexpr float kAccelMagnitudeMinMps2 = 8.8f;
-constexpr float kAccelMagnitudeMaxMps2 = 10.8f;
-constexpr float kGyroConvergenceDeltaRadS = 0.01f;
-constexpr float kAccelConvergenceDeltaMps2 = 0.10f;
-
-} // namespace
 
 void ImuBiasCalibrator::setWindowSampleCount(uint32_t sampleCount) {
     windowSampleCount_ = sampleCount;
@@ -72,8 +63,8 @@ void ImuBiasCalibrator::beginCalibration() {
     lastSampleStatus_ = ImuBiasCalibratorSampleStatus::Ok;
 }
 
-bool ImuBiasCalibrator::addSample(const drivers::BNO085_Vec3& gyroRadS,
-                                  const drivers::BNO085_Vec3& accelMps2) {
+bool ImuBiasCalibrator::addSample(const Vector3& gyroRadS,
+                                  const Vector3& accelMps2) {
     if (!isInitialized()) {
         lastSampleStatus_ = ImuBiasCalibratorSampleStatus::NotInitialized;
         return false;
@@ -154,11 +145,11 @@ uint32_t ImuBiasCalibrator::convergedWindowCount() const {
     return convergedWindowCount_;
 }
 
-const drivers::BNO085_Vec3& ImuBiasCalibrator::gyroBiasRadS() const {
+const Vector3& ImuBiasCalibrator::gyroBiasRadS() const {
     return gyroBiasRadS_;
 }
 
-const drivers::BNO085_Vec3& ImuBiasCalibrator::accelBaselineMps2() const {
+const Vector3& ImuBiasCalibrator::accelBaselineMps2() const {
     return accelBaselineMps2_;
 }
 
@@ -170,7 +161,7 @@ ImuBiasCalibratorSampleStatus ImuBiasCalibrator::lastSampleStatus() const {
     return lastSampleStatus_;
 }
 
-float ImuBiasCalibrator::accelMagnitude(const drivers::BNO085_Vec3& accelMps2) {
+float ImuBiasCalibrator::accelMagnitude(const Vector3& accelMps2) {
     return std::sqrt(
         (accelMps2.x * accelMps2.x) +
         (accelMps2.y * accelMps2.y) +
@@ -186,11 +177,11 @@ float ImuBiasCalibrator::axisDelta(float lhs, float rhs) {
     return std::fabs(lhs - rhs);
 }
 
-drivers::BNO085_Vec3 ImuBiasCalibrator::computeMean(const drivers::BNO085_Vec3& sum,
-                                                    uint32_t sampleCount) {
+Vector3 ImuBiasCalibrator::computeMean(const Vector3& sum,
+                                       uint32_t sampleCount) {
     const float invCount = 1.0f / static_cast<float>(sampleCount);
 
-    drivers::BNO085_Vec3 mean{};
+    Vector3 mean{};
     mean.x = sum.x * invCount;
     mean.y = sum.y * invCount;
     mean.z = sum.z * invCount;
@@ -208,9 +199,9 @@ void ImuBiasCalibrator::resetWindow() {
 }
 
 bool ImuBiasCalibrator::finalizeWindow() {
-    const drivers::BNO085_Vec3 meanGyro =
+    const Vector3 meanGyro =
         computeMean(currentWindow_.gyroSum, currentWindow_.sampleCount);
-    const drivers::BNO085_Vec3 meanAccel =
+    const Vector3 meanAccel =
         computeMean(currentWindow_.accelSum, currentWindow_.sampleCount);
 
     if (!windowPassesStabilityChecks(meanGyro, meanAccel)) {
@@ -256,43 +247,43 @@ bool ImuBiasCalibrator::finalizeWindow() {
 }
 
 bool ImuBiasCalibrator::windowPassesStabilityChecks(
-    const drivers::BNO085_Vec3& meanGyro,
-    const drivers::BNO085_Vec3& meanAccel) const {
+    const Vector3& meanGyro,
+    const Vector3& meanAccel) const {
     (void)meanGyro;
 
     const float accelMagnitudeMps2 = accelMagnitude(meanAccel);
-    if ((accelMagnitudeMps2 < kAccelMagnitudeMinMps2) ||
-        (accelMagnitudeMps2 > kAccelMagnitudeMaxMps2)) {
+    if ((accelMagnitudeMps2 < cfg::imu::accelMagnitudeMinMps2) ||
+        (accelMagnitudeMps2 > cfg::imu::accelMagnitudeMaxMps2)) {
         return false;
     }
 
     if (axisSpread(currentWindow_.gyroMin.x, currentWindow_.gyroMax.x) >=
-        kGyroWindowSpreadLimitRadS) {
+        cfg::imu::gyroWindowSpreadLimitRadS) {
         return false;
     }
 
     if (axisSpread(currentWindow_.gyroMin.y, currentWindow_.gyroMax.y) >=
-        kGyroWindowSpreadLimitRadS) {
+        cfg::imu::gyroWindowSpreadLimitRadS) {
         return false;
     }
 
     if (axisSpread(currentWindow_.gyroMin.z, currentWindow_.gyroMax.z) >=
-        kGyroWindowSpreadLimitRadS) {
+        cfg::imu::gyroWindowSpreadLimitRadS) {
         return false;
     }
 
     if (axisSpread(currentWindow_.accelMin.x, currentWindow_.accelMax.x) >=
-        kAccelWindowSpreadLimitMps2) {
+        cfg::imu::accelWindowSpreadLimitMps2) {
         return false;
     }
 
     if (axisSpread(currentWindow_.accelMin.y, currentWindow_.accelMax.y) >=
-        kAccelWindowSpreadLimitMps2) {
+        cfg::imu::accelWindowSpreadLimitMps2) {
         return false;
     }
 
     if (axisSpread(currentWindow_.accelMin.z, currentWindow_.accelMax.z) >=
-        kAccelWindowSpreadLimitMps2) {
+        cfg::imu::accelWindowSpreadLimitMps2) {
         return false;
     }
 
@@ -300,35 +291,35 @@ bool ImuBiasCalibrator::windowPassesStabilityChecks(
 }
 
 bool ImuBiasCalibrator::windowPassesConvergenceChecks(
-    const drivers::BNO085_Vec3& meanGyro,
-    const drivers::BNO085_Vec3& meanAccel) const {
+    const Vector3& meanGyro,
+    const Vector3& meanAccel) const {
     if (axisDelta(meanGyro.x, previousAcceptedGyroMean_.x) >=
-        kGyroConvergenceDeltaRadS) {
+        cfg::imu::gyroConvergenceDeltaRadS) {
         return false;
     }
 
     if (axisDelta(meanGyro.y, previousAcceptedGyroMean_.y) >=
-        kGyroConvergenceDeltaRadS) {
+        cfg::imu::gyroConvergenceDeltaRadS) {
         return false;
     }
 
     if (axisDelta(meanGyro.z, previousAcceptedGyroMean_.z) >=
-        kGyroConvergenceDeltaRadS) {
+        cfg::imu::gyroConvergenceDeltaRadS) {
         return false;
     }
 
     if (axisDelta(meanAccel.x, previousAcceptedAccelMean_.x) >=
-        kAccelConvergenceDeltaMps2) {
+        cfg::imu::accelConvergenceDeltaMps2) {
         return false;
     }
 
     if (axisDelta(meanAccel.y, previousAcceptedAccelMean_.y) >=
-        kAccelConvergenceDeltaMps2) {
+        cfg::imu::accelConvergenceDeltaMps2) {
         return false;
     }
 
     if (axisDelta(meanAccel.z, previousAcceptedAccelMean_.z) >=
-        kAccelConvergenceDeltaMps2) {
+        cfg::imu::accelConvergenceDeltaMps2) {
         return false;
     }
 

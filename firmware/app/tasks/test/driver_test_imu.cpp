@@ -6,6 +6,9 @@
 #include "drivers/BNO085.hpp"
 #include "platform/stm32h7/bno085_sh2_hal.hpp"
 #include "platform/stm32h7/stm32h7_spi_transfer_dev.hpp"
+#include "utils/Quaternion.hpp"
+#include "utils/Vector3.hpp"
+#include "utils/config.hpp"
 #include "nucleo_h723_test_config.hpp"
 
 #include <cmath>
@@ -15,10 +18,8 @@
 namespace {
 
 using drivers::BNO085;
-using drivers::BNO085_EulerDeg;
 using drivers::BNO085_InitStatus;
 using drivers::BNO085_ReportConfig;
-using drivers::BNO085_Vec3;
 using platform::stm32h7::Bno085Sh2Hal;
 using platform::stm32h7::SpiTransferDev;
 
@@ -30,10 +31,6 @@ constexpr TickType_t kRetryDelay    = pdMS_TO_TICKS(1000);
 constexpr TickType_t kPrintPeriod   = pdMS_TO_TICKS(100);
 constexpr TickType_t kQuietTimeout  = pdMS_TO_TICKS(2000);
 
-static long scaled_centivalue(float x) {
-    return static_cast<long>(std::lround(x * 100.0f));
-}
-
 static long scaled_millivalue(float x) {
     return static_cast<long>(std::lround(x * 1000.0f));
 }
@@ -42,13 +39,13 @@ static long abs_long(long x) {
     return (x < 0) ? -x : x;
 }
 
-static void print_euler_and_gyro(const BNO085_EulerDeg& euler_deg,
-                                 const BNO085_Vec3& gyro_rad_s,
-                                 const BNO085_Vec3& accel_mps2) {
-    const long roll_cdeg  = scaled_centivalue(euler_deg.roll);
-    const long pitch_cdeg = scaled_centivalue(euler_deg.pitch);
-    const long yaw_cdeg   = scaled_centivalue(euler_deg.yaw);
-
+static void print_quaternion_and_gyro(const Quaternion& attitude,
+                                      const Vector3& gyro_rad_s,
+                                      const Vector3& accel_mps2) {
+    const long qw_milli = scaled_millivalue(attitude.attitudeQw);
+    const long qx_milli = scaled_millivalue(attitude.attitudeQx);
+    const long qy_milli = scaled_millivalue(attitude.attitudeQy);
+    const long qz_milli = scaled_millivalue(attitude.attitudeQz);
     const long gx_mrad = scaled_millivalue(gyro_rad_s.x);
     const long gy_mrad = scaled_millivalue(gyro_rad_s.y);
     const long gz_mrad = scaled_millivalue(gyro_rad_s.z);
@@ -58,12 +55,13 @@ static void print_euler_and_gyro(const BNO085_EulerDeg& euler_deg,
     const long az_milli = scaled_millivalue(accel_mps2.z);
 
     std::printf(
-        "[BNO085] Euler(deg) R=%ld.%02ld P=%ld.%02ld Y=%ld.%02ld | "
+        "[BNO085] Quat w=%ld.%03ld x=%ld.%03ld y=%ld.%03ld z=%ld.%03ld | "
         "Gyro(rad/s) x=%ld.%03ld y=%ld.%03ld z=%ld.%03ld | "
         "Accel(m/s^2) x=%ld.%03ld y=%ld.%03ld z=%ld.%03ld\r\n",
-        roll_cdeg / 100,  abs_long(roll_cdeg % 100),
-        pitch_cdeg / 100, abs_long(pitch_cdeg % 100),
-        yaw_cdeg / 100,   abs_long(yaw_cdeg % 100),
+        qw_milli / 1000, abs_long(qw_milli % 1000),
+        qx_milli / 1000, abs_long(qx_milli % 1000),
+        qy_milli / 1000, abs_long(qy_milli % 1000),
+        qz_milli / 1000, abs_long(qz_milli % 1000),
 
         gx_mrad / 1000, abs_long(gx_mrad % 1000),
         gy_mrad / 1000, abs_long(gy_mrad % 1000),
@@ -103,6 +101,20 @@ static void print_init_failure(const BNO085& imu) {
     std::printf("  sensor : events=%u\r\n",
                 static_cast<unsigned>(imu.sensorEventCount()));
     std::printf("  action : retrying in 1 s\r\n");
+}
+
+static bool service_available_reports(BNO085& imu) {
+    bool any_new = false;
+
+    for (uint32_t i = 0; i < cfg::bno::maxPacketsPerService; ++i) {
+        if (!imu.dataReady()) {
+            break;
+        }
+
+        any_new = imu.service() || any_new;
+    }
+
+    return any_new;
 }
 
 static void driverTestImuTask(void* /*pvParameters*/) {
@@ -159,34 +171,34 @@ static void driverTestImuTask(void* /*pvParameters*/) {
         TickType_t lastPrint = lastWake;
         TickType_t lastUpdate = lastWake;
 
-        BNO085_EulerDeg latestEuler{};
-        BNO085_Vec3 latestGyro{};
-        BNO085_Vec3 latestAccel{};
+        Quaternion latestAttitude{};
+        Vector3 latestGyro{};
+        Vector3 latestAccel{};
 
-        bool haveEuler = false;
+        bool haveAttitude = false;
         bool haveGyro = false;
         bool haveAccel = false;
 
         while (true) {
-            const bool any_new = imu.service();
+            const bool any_new = service_available_reports(imu);
             const TickType_t now = xTaskGetTickCount();
 
             if (any_new) {
                 lastUpdate = now;
 
-                BNO085_EulerDeg e{};
-                if (imu.readEulerDeg(e)) {
-                    latestEuler = e;
-                    haveEuler = true;
+                Quaternion q{};
+                if (imu.readQuaternion(q)) {
+                    latestAttitude = q;
+                    haveAttitude = true;
                 }
 
-                BNO085_Vec3 g{};
+                Vector3 g{};
                 if (imu.readGyro(g)) {
                     latestGyro = g;
                     haveGyro = true;
                 }
 
-                BNO085_Vec3 a{};
+                Vector3 a{};
                 if (imu.readAccel(a)) {
                     latestAccel = a;
                     haveAccel = true;
@@ -196,8 +208,8 @@ static void driverTestImuTask(void* /*pvParameters*/) {
             if ((now - lastPrint) >= kPrintPeriod) {
                 lastPrint = now;
 
-                if (haveEuler && haveGyro && haveAccel) {
-                    print_euler_and_gyro(latestEuler, latestGyro, latestAccel);
+                if (haveAttitude && haveGyro && haveAccel) {
+                    print_quaternion_and_gyro(latestAttitude, latestGyro, latestAccel);
                 } else {
                     std::printf("[BNO085] Waiting for complete report set...\r\n");
                 }
