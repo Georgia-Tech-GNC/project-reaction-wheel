@@ -3,14 +3,13 @@
 #include <cstdint>
 
 #include "FlightState.hpp"
+#include "Quaternion.hpp"
 
 struct RocketState {
     FlightState flightState{FlightState::Idle};
 
     float rollRateRadS{0.0f};
-    float rollDeg{0.0f};
-    float pitchDeg{0.0f};
-    float yawDeg{0.0f};
+    Quaternion attitude{};
     uint32_t lastImuUpdateUs{0};
 
     float pressurePa{0.0f};

@@ -3,6 +3,7 @@
 #include <cstdint>
 
 #include "utils/FlightState.hpp"
+#include "utils/Quaternion.hpp"
 #include "utils/RocketState.hpp"
 
 /**
@@ -35,16 +36,12 @@ bool flightDataGetFlightState(FlightState& state);
 /**
  * @brief Publish the latest IMU-derived shared state.
  * @param rollRateRadS Latest roll rate.
- * @param rollDeg Latest roll angle.
- * @param pitchDeg Latest pitch angle.
- * @param yawDeg Latest yaw angle.
+ * @param attitude Latest attitude quaternion.
  * @param updateUs Timestamp of the IMU update.
  * @return True on success, false on failure.
  */
 bool flightDataUpdateImu(float rollRateRadS,
-                         float rollDeg,
-                         float pitchDeg,
-                         float yawDeg,
+                         const Quaternion& attitude,
                          uint32_t updateUs);
 
 /**

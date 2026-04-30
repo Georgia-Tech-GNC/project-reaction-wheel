@@ -3,6 +3,8 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "utils/Quaternion.hpp"
+
 namespace platform::stm32h7 {
 class Bno085Sh2Hal;
 }
@@ -12,8 +14,6 @@ struct sh2_SensorEvent;
 
 namespace drivers {
 
-struct BNO085_Quat { float w{0}, x{0}, y{0}, z{0}; };
-struct BNO085_EulerDeg { float roll{0}, pitch{0}, yaw{0}; };
 struct BNO085_Vec3 { float x{0}, y{0}, z{0}; };
 
 struct BNO085_ReportConfig {
@@ -46,9 +46,9 @@ public:
 
     bool initialize(const BNO085_ReportConfig& cfg);
     bool service();
+    bool dataReady() const;
 
-    bool readQuaternion(BNO085_Quat& out);
-    bool readEulerDeg(BNO085_EulerDeg& out);
+    bool readQuaternion(Quaternion& out);
     bool readAccel(BNO085_Vec3& out);
     bool readGyro(BNO085_Vec3& out);
     bool readMag(BNO085_Vec3& out);
@@ -74,7 +74,6 @@ public:
 
 private:
     bool enable_report_(uint8_t sensor_id, uint32_t interval_us);
-    static BNO085_EulerDeg quat_to_euler_deg_(const BNO085_Quat& q);
 
     static void async_event_thunk_(void* cookie, sh2_AsyncEvent* event);
     static void sensor_event_thunk_(void* cookie, sh2_SensorEvent* event);
@@ -93,7 +92,7 @@ private:
 
     struct {
         bool quat_updated{false};
-        BNO085_Quat quat{};
+        Quaternion quat{};
 
         bool accel_updated{false};
         BNO085_Vec3 accel{};

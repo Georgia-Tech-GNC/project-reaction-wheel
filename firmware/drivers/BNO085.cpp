@@ -8,16 +8,9 @@ extern "C" {
 #include "sh2_err.h"
 }
 
-#include <cmath>
 #include <cstdio>
 
 namespace drivers {
-
-namespace {
-
-constexpr float kPi = 3.14159265358979323846f;
-
-} // namespace
 
 const char* BNO085::initStatusToString(BNO085_InitStatus status) {
     switch (status) {
@@ -172,15 +165,12 @@ bool BNO085::service() {
     return sensor_event_count_ != before;
 }
 
-bool BNO085::readQuaternion(BNO085_Quat& out) {
-    out = cache_.quat;
-    const bool updated = cache_.quat_updated;
-    cache_.quat_updated = false;
-    return updated;
+bool BNO085::dataReady() const {
+    return hal_.dataReady();
 }
 
-bool BNO085::readEulerDeg(BNO085_EulerDeg& out) {
-    out = quat_to_euler_deg_(cache_.quat);
+bool BNO085::readQuaternion(Quaternion& out) {
+    out = cache_.quat;
     const bool updated = cache_.quat_updated;
     cache_.quat_updated = false;
     return updated;
@@ -249,32 +239,6 @@ bool BNO085::enable_report_(uint8_t sensor_id, uint32_t interval_us) {
     return last_sh2_error_ == SH2_OK;
 }
 
-BNO085_EulerDeg BNO085::quat_to_euler_deg_(const BNO085_Quat& q) {
-    BNO085_EulerDeg e{};
-
-    const float w = q.w;
-    const float x = q.x;
-    const float y = q.y;
-    const float z = q.z;
-
-    const float sinr_cosp = 2.0f * (w * x + y * z);
-    const float cosr_cosp = 1.0f - 2.0f * (x * x + y * y);
-    e.roll = std::atan2(sinr_cosp, cosr_cosp) * (180.0f / kPi);
-
-    const float sinp = 2.0f * (w * y - z * x);
-    if (std::fabs(sinp) >= 1.0f) {
-        e.pitch = std::copysign(90.0f, sinp);
-    } else {
-        e.pitch = std::asin(sinp) * (180.0f / kPi);
-    }
-
-    const float siny_cosp = 2.0f * (w * z + x * y);
-    const float cosy_cosp = 1.0f - 2.0f * (y * y + z * z);
-    e.yaw = std::atan2(siny_cosp, cosy_cosp) * (180.0f / kPi);
-
-    return e;
-}
-
 void BNO085::async_event_thunk_(void* cookie, sh2_AsyncEvent* event) {
     if ((cookie == nullptr) || (event == nullptr)) {
         return;
@@ -310,10 +274,10 @@ void BNO085::handle_sensor_event_(const sh2_SensorEvent& event) {
     switch (value.sensorId) {
         case SH2_ROTATION_VECTOR:
         case SH2_GAME_ROTATION_VECTOR:
-            cache_.quat.x = value.un.rotationVector.i;
-            cache_.quat.y = value.un.rotationVector.j;
-            cache_.quat.z = value.un.rotationVector.k;
-            cache_.quat.w = value.un.rotationVector.real;
+            cache_.quat.attitudeQx = value.un.rotationVector.i;
+            cache_.quat.attitudeQy = value.un.rotationVector.j;
+            cache_.quat.attitudeQz = value.un.rotationVector.k;
+            cache_.quat.attitudeQw = value.un.rotationVector.real;
             cache_.quat_updated = true;
             break;
 
