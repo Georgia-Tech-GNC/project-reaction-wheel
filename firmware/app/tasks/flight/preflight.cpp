@@ -80,6 +80,22 @@ bool finishAction(PreflightAction action,
     return ok;
 }
 
+bool setSensorInitialized(bool& sensorInitialized, bool initialized) {
+    if (g_preflightMutex == nullptr) {
+        return false;
+    }
+
+    if (xSemaphoreTake(g_preflightMutex, portMAX_DELAY) != pdTRUE) {
+        return false;
+    }
+
+    sensorInitialized = initialized;
+
+    xSemaphoreGive(g_preflightMutex);
+
+    return true;
+}
+
 } // namespace
 
 bool preflightInit() {
@@ -105,6 +121,14 @@ bool preflightRequestBaroTare() {
 bool preflightRequestImuBiasCalibration() {
     return requestAction(PreflightAction::ImuBiasCalibration,
                          g_preflightStatus.imuBiasCalibrationState);
+}
+
+bool preflightSetBaroSensorInitialized(bool initialized) {
+    return setSensorInitialized(g_preflightStatus.baroSensorInitialized, initialized);
+}
+
+bool preflightSetImuSensorInitialized(bool initialized) {
+    return setSensorInitialized(g_preflightStatus.imuSensorInitialized, initialized);
 }
 
 bool preflightTryBeginBaroTare(bool& outShouldStart) {
@@ -169,6 +193,8 @@ bool preflightIsArmable(bool& outArmable) {
     }
 
     outArmable =
+        g_preflightStatus.baroSensorInitialized &&
+        g_preflightStatus.imuSensorInitialized &&
         (g_preflightStatus.baroTareState == PreflightProcessState::Complete) &&
         (g_preflightStatus.imuBiasCalibrationState == PreflightProcessState::Complete) &&
         (g_preflightStatus.activeAction == PreflightAction::None);

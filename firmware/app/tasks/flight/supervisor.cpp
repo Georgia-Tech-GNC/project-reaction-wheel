@@ -4,6 +4,7 @@
 #include "state_machine.hpp"
 #include "utils/FlightState.hpp"
 #include "utils/PreflightCommandParser.hpp"
+#include "utils/config.hpp"
 #include "utils/time.hpp"
 
 #include "main.h"
@@ -17,9 +18,8 @@
 
 // update these as needed
 const TickType_t period = FLIGHT_TASK_SUPERVISOR_PERIOD;
-constexpr TickType_t freshnessWindow = pdMS_TO_TICKS(100);
-constexpr uint32_t consoleRxTimeoutMs = 0;
-constexpr uint32_t consoleTxTimeoutMs = 100;
+constexpr TickType_t freshnessWindow =
+  pdMS_TO_TICKS(cfg::task::supervisorFreshMs);
 
 struct Supervised {
   uint32_t   bit;        // notification bit the task sets
@@ -76,7 +76,7 @@ void consoleWrite(const char* text) {
     uart,
     reinterpret_cast<const uint8_t*>(text),
     static_cast<uint16_t>(length),
-    consoleTxTimeoutMs
+    cfg::console::txTimeoutMs
   );
 }
 
@@ -93,7 +93,9 @@ void printPreflightStatus() {
   std::snprintf(
     buffer,
     sizeof(buffer),
-    "STATUS: baro=%s imu=%s armable=%s\r\n",
+    "STATUS: baro_init=%s imu_init=%s baro=%s imu=%s armable=%s\r\n",
+    status.baroSensorInitialized ? "yes" : "no",
+    status.imuSensorInitialized ? "yes" : "no",
     processStateString(status.baroTareState),
     processStateString(status.imuBiasCalibrationState),
     armable ? "yes" : "no"
@@ -158,7 +160,7 @@ void processIdleConsole() {
     uart,
     &rxByte,
     1u,
-    consoleRxTimeoutMs
+    cfg::console::rxTimeoutMs
   );
 
   if (rxStatus != HAL_OK) {
@@ -267,18 +269,15 @@ static void supervisorTask(void* /*pvParameters*/) {
   }
 }
 
-constexpr uint32_t stackSize = 1024;
-constexpr UBaseType_t priority = 1;
-
 TaskHandle_t createSupervisorTask() {
   TaskHandle_t handle = nullptr;
 
   xTaskCreate(
     supervisorTask,
     "supervisor",
-    stackSize,
+    cfg::task::supervisorStackWords,
     nullptr,
-    priority,
+    cfg::task::supervisorPriority,
     &handle
   );
 

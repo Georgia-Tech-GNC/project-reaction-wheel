@@ -86,15 +86,19 @@ uint16_t Bno085Sh2Hal::lastTransferLength() const {
 const char* Bno085Sh2Hal::readStatusToString(Bno085Sh2HalReadStatus status) {
     switch (status) {
         case Bno085Sh2HalReadStatus::None: return "none";
-        case Bno085Sh2HalReadStatus::HeaderHintnTimeout: return "header_hintn_timeout";
+        case Bno085Sh2HalReadStatus::HintnNotAsserted: return "hintn_not_asserted";
         case Bno085Sh2HalReadStatus::HeaderSpiFailed: return "header_spi_failed";
         case Bno085Sh2HalReadStatus::HeaderLengthZero: return "header_length_zero";
         case Bno085Sh2HalReadStatus::HeaderLengthTooSmall: return "header_length_too_small";
         case Bno085Sh2HalReadStatus::HeaderLengthTooLarge: return "header_length_too_large";
-        case Bno085Sh2HalReadStatus::BodyHintnTimeout: return "body_hintn_timeout";
+        case Bno085Sh2HalReadStatus::BodyHintnNotAsserted: return "body_hintn_not_asserted";
         case Bno085Sh2HalReadStatus::BodySpiFailed: return "body_spi_failed";
         default: return "unknown";
     }
+}
+
+bool Bno085Sh2Hal::dataReady() const {
+    return hintn_is_asserted_(impl_);
 }
 
 Bno085Sh2Hal::HalImpl* Bno085Sh2Hal::from_hal_(sh2_Hal_t* self) {
@@ -158,10 +162,10 @@ int Bno085Sh2Hal::read_(sh2_Hal_t* self, uint8_t* buffer, unsigned len, uint32_t
     impl->last_read_status = Bno085Sh2HalReadStatus::None;
     impl->last_transfer_len = 0;
 
-    if (!wait_for_hintn_(*impl, impl->io_timeout_ms)) {
-        impl->last_read_status = Bno085Sh2HalReadStatus::HeaderHintnTimeout;
+    if (!hintn_is_asserted_(*impl)) {
+        impl->last_read_status = Bno085Sh2HalReadStatus::HintnNotAsserted;
         if (read_calls <= 8U) {
-            std::printf("[BNO085] Trace:hal read#%lu header wait timeout\r\n",
+            std::printf("[BNO085] Trace:hal read#%lu hintn not asserted\r\n",
                         static_cast<unsigned long>(read_calls));
         }
         return 0;
@@ -228,10 +232,10 @@ int Bno085Sh2Hal::read_(sh2_Hal_t* self, uint8_t* buffer, unsigned len, uint32_t
         return 0;
     }
 
-    if (!wait_for_hintn_(*impl, impl->io_timeout_ms)) {
-        impl->last_read_status = Bno085Sh2HalReadStatus::BodyHintnTimeout;
+    if (!hintn_is_asserted_(*impl)) {
+        impl->last_read_status = Bno085Sh2HalReadStatus::BodyHintnNotAsserted;
         if (read_calls <= 8U) {
-            std::printf("[BNO085] Trace:hal read#%lu body wait timeout len=%u\r\n",
+            std::printf("[BNO085] Trace:hal read#%lu body hintn not asserted len=%u\r\n",
                         static_cast<unsigned long>(read_calls),
                         static_cast<unsigned>(packet_len));
         }

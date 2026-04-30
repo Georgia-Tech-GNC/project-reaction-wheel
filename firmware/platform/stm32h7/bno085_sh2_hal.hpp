@@ -13,12 +13,12 @@ namespace platform::stm32h7 {
 
 enum class Bno085Sh2HalReadStatus : uint8_t {
     None = 0,
-    HeaderHintnTimeout,
+    HintnNotAsserted,
     HeaderSpiFailed,
     HeaderLengthZero,
     HeaderLengthTooSmall,
     HeaderLengthTooLarge,
-    BodyHintnTimeout,
+    BodyHintnNotAsserted,
     BodySpiFailed,
 };
 
@@ -41,6 +41,7 @@ public:
     void clearDiagnostics();
     void hardwareReset();
     void debugStartupProbe(uint32_t attempts, uint32_t spacing_ms);
+    bool dataReady() const;
 
     Bno085Sh2HalReadStatus lastReadStatus() const;
     uint8_t lastHeaderByte(std::size_t index) const;

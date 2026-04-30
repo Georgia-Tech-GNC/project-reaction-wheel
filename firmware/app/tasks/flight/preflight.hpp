@@ -19,6 +19,8 @@ enum class PreflightProcessState : uint8_t {
 
 struct PreflightStatus {
     PreflightAction activeAction{PreflightAction::None};
+    bool baroSensorInitialized{false};
+    bool imuSensorInitialized{false};
     PreflightProcessState baroTareState{PreflightProcessState::NotStarted};
     PreflightProcessState imuBiasCalibrationState{PreflightProcessState::NotStarted};
 };
@@ -43,6 +45,22 @@ bool preflightRequestBaroTare();
  * @return True if the request was accepted.
  */
 bool preflightRequestImuBiasCalibration();
+
+/**
+ * @brief Publishes whether the barometer driver has initialized successfully.
+ *
+ * @param initialized True after successful driver initialization.
+ * @return True on successful status access.
+ */
+bool preflightSetBaroSensorInitialized(bool initialized);
+
+/**
+ * @brief Publishes whether the IMU driver has initialized successfully.
+ *
+ * @param initialized True after successful driver initialization.
+ * @return True on successful status access.
+ */
+bool preflightSetImuSensorInitialized(bool initialized);
 
 /**
  * @brief Attempts to begin the requested barometer tare.
@@ -99,7 +117,8 @@ bool preflightReadStatus(PreflightStatus& out);
 /**
  * @brief Reports whether preflight requirements for arming are satisfied.
  *
- * @param outArmable True when baro tare and IMU bias calibration are complete.
+ * @param outArmable True when sensors are initialized, baro tare is complete,
+ * and IMU bias calibration is complete.
  * @return True on success.
  */
 bool preflightIsArmable(bool& outArmable);

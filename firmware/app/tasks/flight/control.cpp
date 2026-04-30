@@ -1,4 +1,5 @@
 #include "flight_tasks.hpp"
+#include "utils/config.hpp"
 #include "utils/time.hpp"
 #include <cstdio>
 
@@ -18,16 +19,13 @@ static void controlTask(void* pvParameters) {
   }
 }
 
-constexpr uint32_t stackSize = 1024;
-constexpr UBaseType_t priority = 2;
-
 void createControlTask(TaskHandle_t supervisorHandle) {
   xTaskCreate(
     controlTask,
     "control",
-    stackSize,
+    cfg::task::controlStackWords,
     static_cast<void*>(supervisorHandle),
-    priority,
+    cfg::task::controlPriority,
     nullptr
   );
 }
