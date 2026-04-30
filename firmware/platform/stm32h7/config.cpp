@@ -1,4 +1,4 @@
-#include "platform/stm32h7/flight_sensor_config.hpp"
+#include "platform/stm32h7/config.hpp"
 
 namespace {
 
@@ -114,6 +114,10 @@ void initFlightSensorPins() {
     init.Pull = GPIO_PULLUP;
     init.Pin = flightImuHintnPin();
     HAL_GPIO_Init(flightImuHintnPort(), &init);
+}
+
+UART_HandleTypeDef* consoleUart() {
+    return &hcom_uart[COM1];
 }
 
 } // namespace platform::stm32h7

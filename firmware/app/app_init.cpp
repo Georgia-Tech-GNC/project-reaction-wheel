@@ -1,7 +1,7 @@
 #include "app_init.hpp"
 #include "app_mode.hpp"
 
-#include "platform/stm32h7/flight_sensor_config.hpp"
+#include "platform/stm32h7/config.hpp"
 #include "tasks/flight/flight_tasks.hpp"
 #include "tasks/test/test_tasks.hpp"
 

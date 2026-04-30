@@ -1,6 +1,7 @@
 #pragma once
 
 #include "main.h"
+#include "stm32h7xx_nucleo.h"
 
 extern SPI_HandleTypeDef hspi1;
 
@@ -28,5 +29,7 @@ GPIO_TypeDef* flightBaroCsPort();
 uint16_t flightBaroCsPin();
 
 void initFlightSensorPins();
+
+UART_HandleTypeDef* consoleUart();
 
 } // namespace platform::stm32h7
