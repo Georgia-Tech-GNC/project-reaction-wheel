@@ -52,14 +52,12 @@ bool flightDataUpdateImu(float rollRateRadS,
  * @param pressurePa Latest pressure.
  * @param temperatureC Latest temperature.
  * @param altitudeM Latest altitude estimate.
- * @param maxAltitudeM Latest running max altitude.
  * @param updateUs Timestamp of the barometer update.
  * @return True on success, false on failure.
  */
 bool flightDataUpdateBaro(float pressurePa,
                           float temperatureC,
                           float altitudeM,
-                          float maxAltitudeM,
                           uint32_t updateUs);
 
 /**

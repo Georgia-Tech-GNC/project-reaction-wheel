@@ -44,7 +44,6 @@ void baroTask(void* pvParameters) {
         BMP390_IIR_COEFFICIENTS::BMP390_IIR_COEFFICIENTS_3,
         BMP390_ODR::BMP390_ODR_12p5Hz
     );
-    float maxAltitudeM = 0.0f;
     TickType_t lastInitAttempt = xTaskGetTickCount();
     TickType_t lastWakeTime = xTaskGetTickCount();
 
@@ -83,7 +82,6 @@ void baroTask(void* pvParameters) {
                     preflightTryBeginBaroTare(shouldBeginTare) &&
                     shouldBeginTare) {
                     altitudeEstimator.beginTare();
-                    maxAltitudeM = 0.0f;
                 }
 
                 if (estimatorInitialized && altitudeEstimator.tareInProgress()) {
@@ -101,7 +99,6 @@ void baroTask(void* pvParameters) {
                         pressurePa,
                         temperatureC,
                         altitudeM,
-                        maxAltitudeM,
                         updateUs
                     );
                 } else {
@@ -109,7 +106,6 @@ void baroTask(void* pvParameters) {
                         pressurePa,
                         temperatureC,
                         0.0f,
-                        maxAltitudeM,
                         updateUs
                     );
                 }

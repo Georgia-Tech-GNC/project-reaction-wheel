@@ -16,7 +16,6 @@ struct RocketState {
     float pressurePa{0.0f};
     float temperatureC{0.0f};
     float altitudeM{0.0f};
-    float maxAltitudeM{0.0f};
     uint32_t lastBaroUpdateUs{0};
 
     float tauMaxPrevNm{0.0f};

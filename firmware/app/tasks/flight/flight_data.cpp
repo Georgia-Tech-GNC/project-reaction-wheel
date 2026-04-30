@@ -88,7 +88,6 @@ bool flightDataUpdateImu(float rollRateRadS,
 bool flightDataUpdateBaro(float pressurePa,
                           float temperatureC,
                           float altitudeM,
-                          float maxAltitudeM,
                           uint32_t updateUs) {
     configASSERT(g_flightDataMutex != nullptr);
 
@@ -99,7 +98,6 @@ bool flightDataUpdateBaro(float pressurePa,
     g_flightData.pressurePa = pressurePa;
     g_flightData.temperatureC = temperatureC;
     g_flightData.altitudeM = altitudeM;
-    g_flightData.maxAltitudeM = maxAltitudeM;
     g_flightData.lastBaroUpdateUs = updateUs;
     xSemaphoreGive(g_flightDataMutex);
     return true;
