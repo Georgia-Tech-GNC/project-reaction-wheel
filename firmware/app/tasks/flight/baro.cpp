@@ -2,8 +2,10 @@
 
 #include "flight_data.hpp"
 #include "preflight.hpp"
+#include "state_machine.hpp"
 #include "utils/BaroAltitudeEstimator.hpp"
 #include "utils/FlightState.hpp"
+#include "utils/config.hpp"
 #include "utils/time.hpp"
 
 #include "drivers/BMP390.hpp"
@@ -19,10 +21,17 @@ using drivers::BMP390_ODR;
 using drivers::BMP390_OVERSAMPLING;
 using platform::stm32h7::SpiTransferDev;
 
-constexpr TickType_t kInitRetryDelay = pdMS_TO_TICKS(1000);
+constexpr TickType_t kInitRetryDelay =
+    pdMS_TO_TICKS(cfg::task::sensorInitRetryMs);
 
-constexpr uint32_t kStackWords = 2048;
-constexpr UBaseType_t kPriority = 2;
+bool initializeBaro(BMP390<SpiTransferDev>& baro) {
+    return baro.initialize(
+        BMP390_OVERSAMPLING::BMP390_OVERSAMPLING_x2,
+        BMP390_OVERSAMPLING::BMP390_OVERSAMPLING_x8,
+        BMP390_IIR_COEFFICIENTS::BMP390_IIR_COEFFICIENTS_3,
+        BMP390_ODR::BMP390_ODR_100Hz
+    );
+}
 
 void baroTask(void* pvParameters) {
     auto supervisorHandle = static_cast<TaskHandle_t>(pvParameters);
@@ -38,32 +47,13 @@ void baroTask(void* pvParameters) {
     BaroAltitudeEstimator altitudeEstimator;
     const bool estimatorInitialized = altitudeEstimator.initialize();
 
-    bool baroInitialized = baro.initialize(
-        BMP390_OVERSAMPLING::BMP390_OVERSAMPLING_x2,
-        BMP390_OVERSAMPLING::BMP390_OVERSAMPLING_x8,
-        BMP390_IIR_COEFFICIENTS::BMP390_IIR_COEFFICIENTS_3,
-        BMP390_ODR::BMP390_ODR_12p5Hz
-    );
-    TickType_t lastInitAttempt = xTaskGetTickCount();
+    bool baroInitialized = false;
+    bool baroInitPublished = false;
+    TickType_t lastInitAttempt = xTaskGetTickCount() - kInitRetryDelay;
     TickType_t lastWakeTime = xTaskGetTickCount();
 
     while (true) {
         const TickType_t nowTicks = xTaskGetTickCount();
-
-        if (!baroInitialized && ((nowTicks - lastInitAttempt) >= kInitRetryDelay)) {
-            baroInitialized = baro.initialize(
-                BMP390_OVERSAMPLING::BMP390_OVERSAMPLING_x2,
-                BMP390_OVERSAMPLING::BMP390_OVERSAMPLING_x8,
-                BMP390_IIR_COEFFICIENTS::BMP390_IIR_COEFFICIENTS_3,
-                BMP390_ODR::BMP390_ODR_12p5Hz
-            );
-            lastInitAttempt = nowTicks;
-
-            if (!baroInitialized) {
-                vTaskDelayUntil(&lastWakeTime, FLIGHT_TASK_BARO_PERIOD);
-                continue;
-            }
-        }
 
         FlightState flightState{};
         if (!flightDataGetFlightState(flightState)) {
@@ -72,6 +62,16 @@ void baroTask(void* pvParameters) {
         }
 
         if (flightState == FlightState::Idle) {
+            if (!baroInitialized && ((nowTicks - lastInitAttempt) >= kInitRetryDelay)) {
+                baroInitialized = initializeBaro(baro);
+                baroInitPublished = preflightSetBaroSensorInitialized(baroInitialized);
+                lastInitAttempt = nowTicks;
+            }
+
+            if (baroInitialized && !baroInitPublished) {
+                baroInitPublished = preflightSetBaroSensorInitialized(true);
+            }
+
             if (baroInitialized && baro.sample() && baro.has_sample()) {
                 const float pressurePa = baro.pressure_pa();
                 const float temperatureC = baro.temperature_c();
@@ -111,8 +111,23 @@ void baroTask(void* pvParameters) {
                 }
             }
         } else {
-            // Flight-mode barometer sampling and altitude publication will go here.
-            xTaskNotify(supervisorHandle, SPR_NOTIFY_BARO_BIT, eSetBits);
+            if (baro.sample() && baro.has_sample()) {
+                const float pressurePa = baro.pressure_pa();
+                const float temperatureC = baro.temperature_c();
+                const uint32_t updateUs = highResolutionTimeUs();
+
+                float altitudeM = 0.0f;
+                if (altitudeEstimator.processSample(pressurePa, altitudeM) &&
+                    flightDataUpdateBaro(
+                        pressurePa,
+                        temperatureC,
+                        altitudeM,
+                        updateUs
+                    ) &&
+                    updateFlightStateFromBaro(altitudeM)) {
+                    xTaskNotify(supervisorHandle, SPR_NOTIFY_BARO_BIT, eSetBits);
+                }
+            }
         }
         vTaskDelayUntil(&lastWakeTime, FLIGHT_TASK_BARO_PERIOD);
     }
@@ -124,9 +139,9 @@ void createBaroTask(TaskHandle_t supervisorHandle) {
     xTaskCreate(
         baroTask,
         "baro",
-        kStackWords,
+        cfg::task::baroStackWords,
         static_cast<void*>(supervisorHandle),
-        kPriority,
+        cfg::task::baroPriority,
         nullptr
     );
 }

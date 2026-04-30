@@ -2,6 +2,7 @@
 
 #include "FreeRTOS.h"
 #include "task.h"
+#include "utils/config.hpp"
 #include "utils/time.hpp"
 #include <cstdint>
 
@@ -10,10 +11,14 @@ constexpr uint32_t SPR_NOTIFY_CONTROL_BIT = (1u << 0);
 constexpr uint32_t SPR_NOTIFY_IMU_BIT     = (1u << 1);
 constexpr uint32_t SPR_NOTIFY_BARO_BIT    = (1u << 2);
 
-inline const TickType_t FLIGHT_TASK_CONTROL_PERIOD = frequencyToTickPeriod(100);
-inline const TickType_t FLIGHT_TASK_IMU_PERIOD = frequencyToTickPeriod(100);
-inline const TickType_t FLIGHT_TASK_BARO_PERIOD = frequencyToTickPeriod(10);
-inline const TickType_t FLIGHT_TASK_SUPERVISOR_PERIOD = frequencyToTickPeriod(10);
+inline const TickType_t FLIGHT_TASK_CONTROL_PERIOD =
+    frequencyToTickPeriod(cfg::task::controlHz);
+inline const TickType_t FLIGHT_TASK_IMU_PERIOD =
+    frequencyToTickPeriod(cfg::task::imuHz);
+inline const TickType_t FLIGHT_TASK_BARO_PERIOD =
+    frequencyToTickPeriod(cfg::task::baroHz);
+inline const TickType_t FLIGHT_TASK_SUPERVISOR_PERIOD =
+    frequencyToTickPeriod(cfg::task::supervisorHz);
 
 // Create supervisor first to pass its handle to other tasks.
 TaskHandle_t createSupervisorTask();

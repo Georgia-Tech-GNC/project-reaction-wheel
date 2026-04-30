@@ -1,13 +1,8 @@
 #include "BaroAltitudeEstimator.hpp"
 
+#include "config.hpp"
+
 #include <cmath>
-
-namespace {
-
-constexpr float kStandardAtmosphereScaleHeightM = 44330.0f;
-constexpr float kPressureExponent = 0.190294957f;
-
-} // namespace
 
 void BaroAltitudeEstimator::setRequiredTareSamples(uint32_t requiredTareSamples) {
     requiredTareSamples_ = requiredTareSamples;
@@ -146,8 +141,8 @@ bool BaroAltitudeEstimator::processSample(float pressurePa, float& altitudeM) {
 
     const float pressureRatio = pressurePa / referencePressurePa_;
     altitudeM =
-        kStandardAtmosphereScaleHeightM *
-        (1.0f - std::pow(pressureRatio, kPressureExponent));
+        cfg::baro::altitudeScaleHeightM *
+        (1.0f - std::pow(pressureRatio, cfg::baro::altitudePressureExponent));
 
     lastAltitudeM_ = altitudeM;
     lastSampleStatus_ = BaroAltitudeEstimatorSampleStatus::Ok;

@@ -7,6 +7,7 @@
 
 #include "flight_data.hpp"
 #include "utils/FlightState.hpp"
+#include "utils/config.hpp"
 
 namespace {
 
@@ -21,46 +22,6 @@ struct StateMachineData {
 
 StateMachineData g_stateMachineData{};
 SemaphoreHandle_t g_stateMachineMutex{nullptr};
-
-/**
- * @brief IMU launch-detect threshold.
- *
- * The launch condition is acceleration magnitude above 2.0 g for
- * 50 ms. At 100 Hz, this corresponds to 5 consecutive IMU updates.
- */
-constexpr float kLaunchAccelThresholdG = 2.0f;
-constexpr uint32_t kLaunchDetectCountRequired = 5;
-
-/**
- * @brief Unsafe-attitude threshold during ascent.
- *
- * The unsafe-attitude condition is tilt above 45 deg for 120 ms.
- * At 100 Hz, this corresponds to 12 consecutive IMU updates.
- */
-constexpr float kUnsafeTiltThresholdDeg = 45.0f;
-constexpr uint32_t kUnsafeTiltCountRequired = 12;
-
-/**
- * @brief Barometric apogee-detect threshold.
- *
- * The apogee condition is a drop of at least 8 m below the running
- * max altitude for 120 ms. At 50 Hz, this corresponds to 6 consecutive
- * barometer updates. Apogee detection is inhibited until altitude has
- * exceeded 100 m.
- */
-constexpr float kApogeeDropThresholdM = 8.0f;
-constexpr float kApogeeEnableAltitudeM = 100.0f;
-constexpr uint32_t kApogeeDetectCountRequired = 6;
-
-/**
- * @brief Barometric landed-detect threshold.
- *
- * The landed condition is altitude remaining within +/-2 m of a
- * fixed baseline for 3 s. At 50 Hz, this corresponds to 150 consecutive
- * barometer updates.
- */
-constexpr float kLandedWindowHalfWidthM = 2.0f;
-constexpr uint32_t kLandedDetectCountRequired = 150;
 
 void resetImuCounters(StateMachineData& data) {
     data.launchDetectCount = 0;
@@ -121,13 +82,13 @@ bool updateFlightStateFromImu(float accelMagnitudeG, float tiltDeg) {
     bool ok = true;
 
     if (flightState == FlightState::Armed) {
-        if (accelMagnitudeG > kLaunchAccelThresholdG) {
+        if (accelMagnitudeG > cfg::fsm::launchAccelG) {
             ++g_stateMachineData.launchDetectCount;
         } else {
             g_stateMachineData.launchDetectCount = 0;
         }
 
-        if (g_stateMachineData.launchDetectCount >= kLaunchDetectCountRequired) {
+        if (g_stateMachineData.launchDetectCount >= cfg::fsm::launchCount) {
             resetImuCounters(g_stateMachineData);
             resetBaroCounters(g_stateMachineData);
             g_stateMachineData.maxAltitudeM = 0.0f;
@@ -135,13 +96,13 @@ bool updateFlightStateFromImu(float accelMagnitudeG, float tiltDeg) {
             ok = publishFlightState(FlightState::Ascent);
         }
     } else if (flightState == FlightState::Ascent) {
-        if (tiltDeg > kUnsafeTiltThresholdDeg) {
+        if (tiltDeg > cfg::fsm::unsafeTiltDeg) {
             ++g_stateMachineData.unsafeAttitudeCount;
         } else {
             g_stateMachineData.unsafeAttitudeCount = 0;
         }
 
-        if (g_stateMachineData.unsafeAttitudeCount >= kUnsafeTiltCountRequired) {
+        if (g_stateMachineData.unsafeAttitudeCount >= cfg::fsm::unsafeTiltCount) {
             resetImuCounters(g_stateMachineData);
             ok = publishFlightState(FlightState::NoControl);
         }
@@ -172,30 +133,31 @@ bool updateFlightStateFromBaro(float altitudeM) {
             g_stateMachineData.apogeeDetectCount = 0;
         } else {
             const float altitudeDropM = g_stateMachineData.maxAltitudeM - altitudeM;
-            const bool apogeeEnabled = g_stateMachineData.maxAltitudeM >= kApogeeEnableAltitudeM;
+            const bool apogeeEnabled =
+                g_stateMachineData.maxAltitudeM >= cfg::fsm::apogeeEnableM;
 
-            if (apogeeEnabled && (altitudeDropM >= kApogeeDropThresholdM)) {
+            if (apogeeEnabled && (altitudeDropM >= cfg::fsm::apogeeDropM)) {
                 ++g_stateMachineData.apogeeDetectCount;
             } else {
                 g_stateMachineData.apogeeDetectCount = 0;
             }
         }
 
-        if (g_stateMachineData.apogeeDetectCount >= kApogeeDetectCountRequired) {
+        if (g_stateMachineData.apogeeDetectCount >= cfg::fsm::apogeeCount) {
             ok = transitionToRecovery(g_stateMachineData, altitudeM);
         }
     } else if (flightState == FlightState::Recovery) {
         const float altitudeErrorM =
             std::fabs(altitudeM - g_stateMachineData.landedBaselineAltitudeM);
 
-        if (altitudeErrorM <= kLandedWindowHalfWidthM) {
+        if (altitudeErrorM <= cfg::fsm::landedWindowM) {
             ++g_stateMachineData.landedDetectCount;
         } else {
             g_stateMachineData.landedBaselineAltitudeM = altitudeM;
             g_stateMachineData.landedDetectCount = 1;
         }
 
-        if (g_stateMachineData.landedDetectCount >= kLandedDetectCountRequired) {
+        if (g_stateMachineData.landedDetectCount >= cfg::fsm::landedCount) {
             ok = publishFlightState(FlightState::Landed);
         }
     }

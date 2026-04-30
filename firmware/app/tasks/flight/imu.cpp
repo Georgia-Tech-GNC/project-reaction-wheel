@@ -2,8 +2,13 @@
 
 #include "flight_data.hpp"
 #include "preflight.hpp"
+#include "state_machine.hpp"
 #include "utils/FlightState.hpp"
 #include "utils/ImuBiasCalibrator.hpp"
+#include "utils/Quaternion.hpp"
+#include "utils/Vector3.hpp"
+#include "utils/config.hpp"
+#include "utils/constants.hpp"
 #include "utils/time.hpp"
 
 #include "drivers/BNO085.hpp"
@@ -15,16 +20,40 @@
 namespace {
 
 using drivers::BNO085;
-using drivers::BNO085_EulerDeg;
 using drivers::BNO085_ReportConfig;
-using drivers::BNO085_Vec3;
 using platform::stm32h7::Bno085Sh2Hal;
 using platform::stm32h7::SpiTransferDev;
 
-constexpr TickType_t kInitRetryDelay = pdMS_TO_TICKS(1000);
+constexpr TickType_t kInitRetryDelay =
+    pdMS_TO_TICKS(cfg::task::sensorInitRetryMs);
 
-constexpr uint32_t kStackWords = 3072;
-constexpr UBaseType_t kPriority = 3;
+bool initializeImu(BNO085& imu, const BNO085_ReportConfig& reportConfig) {
+    return imu.initialize(reportConfig);
+}
+
+void serviceAvailableReports(BNO085& imu) {
+    for (uint32_t i = 0; i < cfg::bno::maxPacketsPerService; ++i) {
+        if (!imu.dataReady()) {
+            break;
+        }
+
+        imu.service();
+    }
+}
+
+Vector3 biasCorrectedGyro(const Vector3& gyroRadS,
+                          const ImuBiasCalibrator& biasCalibrator) {
+    if (!biasCalibrator.isCalibrationComplete()) {
+        return gyroRadS;
+    }
+
+    const Vector3& biasRadS = biasCalibrator.gyroBiasRadS();
+    return {
+        .x = gyroRadS.x - biasRadS.x,
+        .y = gyroRadS.y - biasRadS.y,
+        .z = gyroRadS.z - biasRadS.z,
+    };
+}
 
 void imuTask(void* pvParameters) {
     auto supervisorHandle = static_cast<TaskHandle_t>(pvParameters);
@@ -47,7 +76,7 @@ void imuTask(void* pvParameters) {
     BNO085 imu(hal);
 
     BNO085_ReportConfig reportConfig{};
-    reportConfig.interval_us = 10000;
+    reportConfig.interval_us = cfg::bno::reportIntervalUs;
     reportConfig.rotation_vector = true;
     reportConfig.accel = true;
     reportConfig.gyro = true;
@@ -59,22 +88,13 @@ void imuTask(void* pvParameters) {
     ImuBiasCalibrator biasCalibrator;
     const bool calibratorInitialized = biasCalibrator.initialize();
 
-    bool imuInitialized = imu.initialize(reportConfig);
-    TickType_t lastInitAttempt = xTaskGetTickCount();
+    bool imuInitialized = false;
+    bool imuInitPublished = false;
+    TickType_t lastInitAttempt = xTaskGetTickCount() - kInitRetryDelay;
     TickType_t lastWakeTime = xTaskGetTickCount();
 
     while (true) {
         const TickType_t nowTicks = xTaskGetTickCount();
-
-        if (!imuInitialized && ((nowTicks - lastInitAttempt) >= kInitRetryDelay)) {
-            imuInitialized = imu.initialize(reportConfig);
-            lastInitAttempt = nowTicks;
-
-            if (!imuInitialized) {
-                vTaskDelayUntil(&lastWakeTime, FLIGHT_TASK_IMU_PERIOD);
-                continue;
-            }
-        }
 
         FlightState flightState{};
         if (!flightDataGetFlightState(flightState)) {
@@ -83,24 +103,35 @@ void imuTask(void* pvParameters) {
         }
 
         if (flightState == FlightState::Idle) {
+            if (!imuInitialized && ((nowTicks - lastInitAttempt) >= kInitRetryDelay)) {
+                imuInitialized = initializeImu(imu, reportConfig);
+                imuInitPublished = preflightSetImuSensorInitialized(imuInitialized);
+                lastInitAttempt = nowTicks;
+            }
+
+            if (imuInitialized && !imuInitPublished) {
+                imuInitPublished = preflightSetImuSensorInitialized(true);
+            }
+
             if (imuInitialized) {
-                imu.service();
+                serviceAvailableReports(imu);
 
-                BNO085_EulerDeg eulerDeg{};
-                BNO085_Vec3 gyroRadS{};
-                BNO085_Vec3 accelMps2{};
+                Quaternion attitude{};
+                Vector3 gyroRadS{};
+                Vector3 accelMps2{};
 
-                const bool haveEuler = imu.readEulerDeg(eulerDeg);
-                const bool haveGyro = imu.readGyro(gyroRadS);
-                const bool haveAccel = imu.readAccel(accelMps2);
+                const bool newAttitude = imu.readQuaternion(attitude);
+                const bool newGyro = imu.readGyro(gyroRadS);
+                const bool newAccel = imu.readAccel(accelMps2);
 
-                if (haveEuler && haveGyro) {
+                if (newAttitude && newGyro && newAccel) {
+                    const Vector3 correctedGyroRadS =
+                        biasCorrectedGyro(gyroRadS, biasCalibrator);
                     const uint32_t updateUs = highResolutionTimeUs();
                     flightDataUpdateImu(
-                        gyroRadS.x,
-                        eulerDeg.roll,
-                        eulerDeg.pitch,
-                        eulerDeg.yaw,
+                        correctedGyroRadS.x,
+                        attitude,
+                        accelMps2,
                         updateUs
                     );
                 }
@@ -114,8 +145,8 @@ void imuTask(void* pvParameters) {
 
                 if (calibratorInitialized &&
                     biasCalibrator.calibrationInProgress() &&
-                    haveGyro &&
-                    haveAccel) {
+                    newGyro &&
+                    newAccel) {
                     if (biasCalibrator.addSample(gyroRadS, accelMps2) &&
                         biasCalibrator.isCalibrationComplete()) {
                         preflightCompleteImuBiasCalibration();
@@ -123,8 +154,33 @@ void imuTask(void* pvParameters) {
                 }
             }
         } else {
-            // Flight-mode IMU sampling and state-machine updates will go here.
-            xTaskNotify(supervisorHandle, SPR_NOTIFY_IMU_BIT, eSetBits);
+            serviceAvailableReports(imu);
+
+            Quaternion attitude{};
+            Vector3 gyroRadS{};
+            Vector3 accelMps2{};
+
+            const bool newAttitude = imu.readQuaternion(attitude);
+            const bool newGyro = imu.readGyro(gyroRadS);
+            const bool newAccel = imu.readAccel(accelMps2);
+
+            if (newAttitude && newGyro && newAccel) {
+                const uint32_t updateUs = highResolutionTimeUs();
+                const Vector3 correctedGyroRadS =
+                    biasCorrectedGyro(gyroRadS, biasCalibrator);
+                const float accelG = magnitude(accelMps2) / constants::kStandardGravityMps2;
+                const float tiltDeg = tiltFromBodyXToWorldVerticalDeg(attitude);
+
+                if (flightDataUpdateImu(
+                        correctedGyroRadS.x,
+                        attitude,
+                        accelMps2,
+                        updateUs
+                    ) &&
+                    updateFlightStateFromImu(accelG, tiltDeg)) {
+                    xTaskNotify(supervisorHandle, SPR_NOTIFY_IMU_BIT, eSetBits);
+                }
+            }
         }
         
         vTaskDelayUntil(&lastWakeTime, FLIGHT_TASK_IMU_PERIOD);
@@ -137,9 +193,9 @@ void createImuTask(TaskHandle_t supervisorHandle) {
     xTaskCreate(
         imuTask,
         "imu",
-        kStackWords,
+        cfg::task::imuStackWords,
         static_cast<void*>(supervisorHandle),
-        kPriority,
+        cfg::task::imuPriority,
         nullptr
     );
 }
