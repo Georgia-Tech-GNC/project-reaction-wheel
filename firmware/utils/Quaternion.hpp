@@ -6,3 +6,5 @@ struct Quaternion {
     float attitudeQy{0.0f};
     float attitudeQz{0.0f};
 };
+
+float tiltFromBodyXToWorldVerticalDeg(const Quaternion& attitude);

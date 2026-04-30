@@ -4,12 +4,14 @@
 
 #include "FlightState.hpp"
 #include "Quaternion.hpp"
+#include "Vector3.hpp"
 
 struct RocketState {
     FlightState flightState{FlightState::Idle};
 
     float rollRateRadS{0.0f};
     Quaternion attitude{};
+    Vector3 accelMps2{};
     uint32_t lastImuUpdateUs{0};
 
     float pressurePa{0.0f};
