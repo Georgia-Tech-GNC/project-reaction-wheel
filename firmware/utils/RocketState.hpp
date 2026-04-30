@@ -4,6 +4,7 @@
 
 #include "FlightState.hpp"
 #include "Quaternion.hpp"
+#include "RocketFaultFlags.hpp"
 #include "Vector3.hpp"
 
 struct RocketState {
@@ -25,4 +26,7 @@ struct RocketState {
     float tauCmdNm{0.0f};
     float motorCurrentCmdA{0.0f};
     uint32_t controlDtUs{0};
+
+    uint32_t faultFlags{Fault_None};
+    uint32_t lastFaultTimeUs{0};
 };

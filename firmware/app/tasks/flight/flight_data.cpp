@@ -122,3 +122,49 @@ bool flightDataUpdateControl(float tauCmdNm,
     xSemaphoreGive(g_flightDataMutex);
     return true;
 }
+
+bool flightDataSetFault(uint32_t faultMask, uint32_t updateUs) {
+    configASSERT(g_flightDataMutex != nullptr);
+
+    if (xSemaphoreTake(g_flightDataMutex, portMAX_DELAY) != pdTRUE) {
+        return false;
+    }
+
+    g_flightData.faultFlags |= faultMask;
+    if (faultMask != 0u) {
+        g_flightData.lastFaultTimeUs = updateUs;
+    }
+
+    xSemaphoreGive(g_flightDataMutex);
+    return true;
+}
+
+bool flightDataClearFaults(uint32_t faultMask) {
+    configASSERT(g_flightDataMutex != nullptr);
+
+    if (xSemaphoreTake(g_flightDataMutex, portMAX_DELAY) != pdTRUE) {
+        return false;
+    }
+
+    g_flightData.faultFlags &= ~faultMask;
+    if (g_flightData.faultFlags == 0u) {
+        g_flightData.lastFaultTimeUs = 0u;
+    }
+
+    xSemaphoreGive(g_flightDataMutex);
+    return true;
+}
+
+bool flightDataResetFaults() {
+    configASSERT(g_flightDataMutex != nullptr);
+
+    if (xSemaphoreTake(g_flightDataMutex, portMAX_DELAY) != pdTRUE) {
+        return false;
+    }
+
+    g_flightData.faultFlags = Fault_None;
+    g_flightData.lastFaultTimeUs = 0u;
+
+    xSemaphoreGive(g_flightDataMutex);
+    return true;
+}

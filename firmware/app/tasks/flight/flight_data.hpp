@@ -76,3 +76,24 @@ bool flightDataUpdateControl(float tauCmdNm,
                              float busVoltageV,
                              float wheelSpeedRadS,
                              uint32_t controlDtUs);
+
+/**
+ * @brief Set sticky fault flags and update the last-fault timestamp.
+ * @param faultMask Bitmask of RocketFaultFlags to set.
+ * @param updateUs Timestamp associated with the fault.
+ * @return True on success, false on failure.
+ */
+bool flightDataSetFault(uint32_t faultMask, uint32_t updateUs);
+
+/**
+ * @brief Clear selected sticky fault flags.
+ * @param faultMask Bitmask of RocketFaultFlags to clear.
+ * @return True on success, false on failure.
+ */
+bool flightDataClearFaults(uint32_t faultMask);
+
+/**
+ * @brief Clear all sticky fault flags and the last-fault timestamp.
+ * @return True on success, false on failure.
+ */
+bool flightDataResetFaults();
