@@ -10,7 +10,7 @@
 
 #include "drivers/BMP390.hpp"
 #include "main.h"
-#include "platform/stm32h7/flight_sensor_config.hpp"
+#include "platform/stm32h7/config.hpp"
 #include "platform/stm32h7/stm32h7_spi_transfer_dev.hpp"
 
 namespace {
@@ -23,6 +23,7 @@ using platform::stm32h7::SpiTransferDev;
 
 constexpr TickType_t kInitRetryDelay =
     pdMS_TO_TICKS(cfg::task::sensorInitRetryMs);
+constexpr uint32_t kIdleInitPublishIntervalLoops = 10u;
 
 bool initializeBaro(BMP390<SpiTransferDev>& baro) {
     return baro.initialize(
@@ -48,7 +49,7 @@ void baroTask(void* pvParameters) {
     const bool estimatorInitialized = altitudeEstimator.initialize();
 
     bool baroInitialized = false;
-    bool baroInitPublished = false;
+    uint32_t idleInitPublishCounter = 0u;
     TickType_t lastInitAttempt = xTaskGetTickCount() - kInitRetryDelay;
     TickType_t lastWakeTime = xTaskGetTickCount();
 
@@ -64,12 +65,17 @@ void baroTask(void* pvParameters) {
         if (flightState == FlightState::Idle) {
             if (!baroInitialized && ((nowTicks - lastInitAttempt) >= kInitRetryDelay)) {
                 baroInitialized = initializeBaro(baro);
-                baroInitPublished = preflightSetBaroSensorInitialized(baroInitialized);
+                preflightSetBaroSensorInitialized(baroInitialized);
+                idleInitPublishCounter = 0u;
                 lastInitAttempt = nowTicks;
             }
 
-            if (baroInitialized && !baroInitPublished) {
-                baroInitPublished = preflightSetBaroSensorInitialized(true);
+            if (baroInitialized) {
+                if (idleInitPublishCounter == 0u) {
+                    preflightSetBaroSensorInitialized(true);
+                }
+                idleInitPublishCounter =
+                    (idleInitPublishCounter + 1u) % kIdleInitPublishIntervalLoops;
             }
 
             if (baroInitialized && baro.sample() && baro.has_sample()) {

@@ -114,13 +114,28 @@ bool preflightInit() {
     return true;
 }
 
+bool preflightResetAll() {
+    if (g_preflightMutex == nullptr) {
+        return false;
+    }
+
+    if (xSemaphoreTake(g_preflightMutex, portMAX_DELAY) != pdTRUE) {
+        return false;
+    }
+
+    g_preflightStatus = {};
+
+    xSemaphoreGive(g_preflightMutex);
+    return true;
+}
+
 bool preflightRequestBaroTare() {
     return requestAction(PreflightAction::BaroTare, g_preflightStatus.baroTareState);
 }
 
-bool preflightRequestImuBiasCalibration() {
-    return requestAction(PreflightAction::ImuBiasCalibration,
-                         g_preflightStatus.imuBiasCalibrationState);
+bool preflightRequestImuCalibration() {
+    return requestAction(PreflightAction::ImuCalibration,
+                         g_preflightStatus.imuCalibrationState);
 }
 
 bool preflightSetBaroSensorInitialized(bool initialized) {
@@ -137,9 +152,9 @@ bool preflightTryBeginBaroTare(bool& outShouldStart) {
                           outShouldStart);
 }
 
-bool preflightTryBeginImuBiasCalibration(bool& outShouldStart) {
-    return tryBeginAction(PreflightAction::ImuBiasCalibration,
-                          g_preflightStatus.imuBiasCalibrationState,
+bool preflightTryBeginImuCalibration(bool& outShouldStart) {
+    return tryBeginAction(PreflightAction::ImuCalibration,
+                          g_preflightStatus.imuCalibrationState,
                           outShouldStart);
 }
 
@@ -149,9 +164,9 @@ bool preflightCompleteBaroTare() {
                         PreflightProcessState::Complete);
 }
 
-bool preflightCompleteImuBiasCalibration() {
-    return finishAction(PreflightAction::ImuBiasCalibration,
-                        g_preflightStatus.imuBiasCalibrationState,
+bool preflightCompleteImuCalibration() {
+    return finishAction(PreflightAction::ImuCalibration,
+                        g_preflightStatus.imuCalibrationState,
                         PreflightProcessState::Complete);
 }
 
@@ -161,9 +176,9 @@ bool preflightFailBaroTare() {
                         PreflightProcessState::Failed);
 }
 
-bool preflightFailImuBiasCalibration() {
-    return finishAction(PreflightAction::ImuBiasCalibration,
-                        g_preflightStatus.imuBiasCalibrationState,
+bool preflightFailImuCalibration() {
+    return finishAction(PreflightAction::ImuCalibration,
+                        g_preflightStatus.imuCalibrationState,
                         PreflightProcessState::Failed);
 }
 
@@ -196,7 +211,7 @@ bool preflightIsArmable(bool& outArmable) {
         g_preflightStatus.baroSensorInitialized &&
         g_preflightStatus.imuSensorInitialized &&
         (g_preflightStatus.baroTareState == PreflightProcessState::Complete) &&
-        (g_preflightStatus.imuBiasCalibrationState == PreflightProcessState::Complete) &&
+        (g_preflightStatus.imuCalibrationState == PreflightProcessState::Complete) &&
         (g_preflightStatus.activeAction == PreflightAction::None);
 
     xSemaphoreGive(g_preflightMutex);

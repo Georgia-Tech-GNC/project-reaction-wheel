@@ -166,7 +166,63 @@ bool updateFlightStateFromBaro(float altitudeM) {
     return ok;
 }
 
-bool forceNoControl() {
+bool armFromSupervisor() {
+    FlightState flightState{};
+    if (!flightDataGetFlightState(flightState)) {
+        return false;
+    }
+
+    configASSERT(g_stateMachineMutex != nullptr);
+
+    if (xSemaphoreTake(g_stateMachineMutex, portMAX_DELAY) != pdTRUE) {
+        return false;
+    }
+
+    bool ok = true;
+
+    if (flightState == FlightState::Idle) {
+        resetImuCounters(g_stateMachineData);
+        resetBaroCounters(g_stateMachineData);
+        g_stateMachineData.maxAltitudeM = 0.0f;
+        g_stateMachineData.landedBaselineAltitudeM = 0.0f;
+        ok = publishFlightState(FlightState::Armed);
+    } else {
+        ok = false;
+    }
+
+    xSemaphoreGive(g_stateMachineMutex);
+    return ok;
+}
+
+bool disarmFromSupervisor() {
+    FlightState flightState{};
+    if (!flightDataGetFlightState(flightState)) {
+        return false;
+    }
+
+    configASSERT(g_stateMachineMutex != nullptr);
+
+    if (xSemaphoreTake(g_stateMachineMutex, portMAX_DELAY) != pdTRUE) {
+        return false;
+    }
+
+    bool ok = true;
+
+    if (flightState == FlightState::Armed) {
+        resetImuCounters(g_stateMachineData);
+        resetBaroCounters(g_stateMachineData);
+        g_stateMachineData.maxAltitudeM = 0.0f;
+        g_stateMachineData.landedBaselineAltitudeM = 0.0f;
+        ok = publishFlightState(FlightState::Idle);
+    } else {
+        ok = false;
+    }
+
+    xSemaphoreGive(g_stateMachineMutex);
+    return ok;
+}
+
+bool forceNoControlFromSupervisor() {
     FlightState flightState{};
     if (!flightDataGetFlightState(flightState)) {
         return false;

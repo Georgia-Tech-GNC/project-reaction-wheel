@@ -13,7 +13,7 @@
 
 #include "drivers/BNO085.hpp"
 #include "main.h"
-#include "platform/stm32h7/flight_sensor_config.hpp"
+#include "platform/stm32h7/config.hpp"
 #include "platform/stm32h7/bno085_sh2_hal.hpp"
 #include "platform/stm32h7/stm32h7_spi_transfer_dev.hpp"
 
@@ -26,6 +26,7 @@ using platform::stm32h7::SpiTransferDev;
 
 constexpr TickType_t kInitRetryDelay =
     pdMS_TO_TICKS(cfg::task::sensorInitRetryMs);
+constexpr uint32_t kIdleInitPublishIntervalLoops = 10u;
 
 bool initializeImu(BNO085& imu, const BNO085_ReportConfig& reportConfig) {
     return imu.initialize(reportConfig);
@@ -89,7 +90,7 @@ void imuTask(void* pvParameters) {
     const bool calibratorInitialized = biasCalibrator.initialize();
 
     bool imuInitialized = false;
-    bool imuInitPublished = false;
+    uint32_t idleInitPublishCounter = 0u;
     TickType_t lastInitAttempt = xTaskGetTickCount() - kInitRetryDelay;
     TickType_t lastWakeTime = xTaskGetTickCount();
 
@@ -105,12 +106,17 @@ void imuTask(void* pvParameters) {
         if (flightState == FlightState::Idle) {
             if (!imuInitialized && ((nowTicks - lastInitAttempt) >= kInitRetryDelay)) {
                 imuInitialized = initializeImu(imu, reportConfig);
-                imuInitPublished = preflightSetImuSensorInitialized(imuInitialized);
+                preflightSetImuSensorInitialized(imuInitialized);
+                idleInitPublishCounter = 0u;
                 lastInitAttempt = nowTicks;
             }
 
-            if (imuInitialized && !imuInitPublished) {
-                imuInitPublished = preflightSetImuSensorInitialized(true);
+            if (imuInitialized) {
+                if (idleInitPublishCounter == 0u) {
+                    preflightSetImuSensorInitialized(true);
+                }
+                idleInitPublishCounter =
+                    (idleInitPublishCounter + 1u) % kIdleInitPublishIntervalLoops;
             }
 
             if (imuInitialized) {
@@ -138,7 +144,7 @@ void imuTask(void* pvParameters) {
 
                 bool shouldBeginCalibration = false;
                 if (calibratorInitialized &&
-                    preflightTryBeginImuBiasCalibration(shouldBeginCalibration) &&
+                    preflightTryBeginImuCalibration(shouldBeginCalibration) &&
                     shouldBeginCalibration) {
                     biasCalibrator.beginCalibration();
                 }
@@ -149,7 +155,7 @@ void imuTask(void* pvParameters) {
                     newAccel) {
                     if (biasCalibrator.addSample(gyroRadS, accelMps2) &&
                         biasCalibrator.isCalibrationComplete()) {
-                        preflightCompleteImuBiasCalibration();
+                        preflightCompleteImuCalibration();
                     }
                 }
             }

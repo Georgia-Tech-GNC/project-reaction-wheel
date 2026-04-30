@@ -24,7 +24,19 @@ bool updateFlightStateFromImu(float accelMagnitudeG, float tiltDeg);
 bool updateFlightStateFromBaro(float altitudeM);
 
 /**
- * @brief Force the state machine into NoControl when applicable.
+ * @brief Arm the vehicle from an operator/supervisor command.
  * @return True on success, false on failure.
  */
-bool forceNoControl();
+bool armFromSupervisor();
+
+/**
+ * @brief Disarm the vehicle from an operator/supervisor command.
+ * @return True on success, false on failure.
+ */
+bool disarmFromSupervisor();
+
+/**
+ * @brief Force the state machine into NoControl from supervisor fault handling.
+ * @return True on success, false on failure.
+ */
+bool forceNoControlFromSupervisor();

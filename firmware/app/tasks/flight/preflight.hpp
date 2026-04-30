@@ -6,7 +6,7 @@
 enum class PreflightAction : uint8_t {
     None = 0,
     BaroTare,
-    ImuBiasCalibration,
+    ImuCalibration,
 };
 
 enum class PreflightProcessState : uint8_t {
@@ -22,7 +22,7 @@ struct PreflightStatus {
     bool baroSensorInitialized{false};
     bool imuSensorInitialized{false};
     PreflightProcessState baroTareState{PreflightProcessState::NotStarted};
-    PreflightProcessState imuBiasCalibrationState{PreflightProcessState::NotStarted};
+    PreflightProcessState imuCalibrationState{PreflightProcessState::NotStarted};
 };
 
 /**
@@ -31,6 +31,16 @@ struct PreflightStatus {
  * @return True on success.
  */
 bool preflightInit();
+
+/**
+ * @brief Clears preflight readiness after a disarm or reset.
+ *
+ * Sensor tasks must explicitly republish initialized status and operators must
+ * repeat required preflight actions.
+ *
+ * @return True on success.
+ */
+bool preflightResetAll();
 
 /**
  * @brief Requests operator-driven barometer tare.
@@ -44,7 +54,7 @@ bool preflightRequestBaroTare();
  *
  * @return True if the request was accepted.
  */
-bool preflightRequestImuBiasCalibration();
+bool preflightRequestImuCalibration();
 
 /**
  * @brief Publishes whether the barometer driver has initialized successfully.
@@ -76,7 +86,7 @@ bool preflightTryBeginBaroTare(bool& outShouldStart);
  * @param outShouldStart True if the IMU task should start calibration now.
  * @return True on successful status access.
  */
-bool preflightTryBeginImuBiasCalibration(bool& outShouldStart);
+bool preflightTryBeginImuCalibration(bool& outShouldStart);
 
 /**
  * @brief Marks barometer tare complete.
@@ -90,7 +100,7 @@ bool preflightCompleteBaroTare();
  *
  * @return True if the completion was accepted.
  */
-bool preflightCompleteImuBiasCalibration();
+bool preflightCompleteImuCalibration();
 
 /**
  * @brief Marks barometer tare failed.
@@ -104,7 +114,7 @@ bool preflightFailBaroTare();
  *
  * @return True if the failure was accepted.
  */
-bool preflightFailImuBiasCalibration();
+bool preflightFailImuCalibration();
 
 /**
  * @brief Reads the current preflight status snapshot.
